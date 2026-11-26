@@ -1,0 +1,132 @@
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+/*
+ * Palette taken from the project presentation: deep navy ground, and one
+ * colour per image format (JPG peach, PNG teal, WebP blue, AVIF violet,
+ * SVG sand). Format colours carry meaning everywhere; nothing else uses them.
+ */
+@theme {
+  --color-ink: #0a1022;
+  --color-panel: #10182e;
+  --color-raised: #172140;
+  --color-line: #243052;
+  --color-line-strong: #34426b;
+  --color-text: #eef2ff;
+  --color-muted: #a3aecb;
+  --color-faint: #7380a3;
+  --color-original: #c9d2ea;
+
+  --color-jpg: #fdba8c;
+  --color-png: #5eead4;
+  --color-webp: #7ab2ff;
+  --color-avif: #a78bfa;
+  --color-svg: #fcd68a;
+
+  --color-great: #5eead4;
+  --color-ok: #7ab2ff;
+  --color-warn: #fcd68a;
+  --color-bad: #fb7185;
+
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 1.2;
+  --text-display: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --text-display--line-height: 1.04;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html[lang='ar'] {
+  --font-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 7rem;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[lang='ar'] body {
+  line-height: 1.75;
+}
+
+/* Figures line up in tables and readouts. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+/* Latin values (file names, formats, numbers) keep left-to-right order inside Arabic text. */
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-png);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Transparent pixels are shown on a subtle checkerboard. */
+.checker {
+  background-color: #1b2546;
+  background-image:
+    linear-gradient(45deg, #222d52 25%, transparent 25%), linear-gradient(-45deg, #222d52 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #222d52 75%), linear-gradient(-45deg, transparent 75%, #222d52 75%);
+  background-size: 20px 20px;
+  background-position:
+    0 0,
+    0 10px,
+    10px -10px,
+    -10px 0;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+input[type='range'] {
+  accent-color: var(--accent, var(--color-png));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

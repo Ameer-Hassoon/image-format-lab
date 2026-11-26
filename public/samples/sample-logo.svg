@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="640" viewBox="0 0 800 640">
+  <title>Image Format Lab logo</title>
+  <circle cx="560" cy="150" r="70" fill="#fcd68a"/>
+  <path d="M120 520V250L300 90l180 160v270L300 380z" fill="#5eead4"/>
+  <path d="M380 560V300l170-150 170 150v260L550 420z" fill="#a78bfa"/>
+  <path d="M120 520L300 380l180 140" fill="none" stroke="#0a1022" stroke-width="14" stroke-linejoin="round" opacity=".25"/>
+  <g font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="44" fill="#eef2ff">
+    <text x="400" y="620" text-anchor="middle" letter-spacing="2">IMAGE FORMAT LAB</text>
+  </g>
+</svg>
