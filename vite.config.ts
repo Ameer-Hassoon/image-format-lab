@@ -16,6 +16,10 @@ export default defineConfig({
   worker: {
     format: 'es',
   },
+  // On this machine "localhost" resolves to IPv6 only, while some browsers
+  // connect over IPv4. Binding to 127.0.0.1 works for both.
+  server: { host: '127.0.0.1' },
+  preview: { host: '127.0.0.1' },
   test: {
     environment: 'node',
   },
