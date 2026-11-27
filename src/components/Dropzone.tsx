@@ -12,7 +12,7 @@ async function fetchSample(url: string, name: string): Promise<File> {
   return new File([blob], name, { type: blob.type })
 }
 
-function useFileDrop(onFile: (f: File) => void) {
+function useFileDrop(onFiles: (f: File[]) => void) {
   const [over, setOver] = useState(false)
   const depth = useRef(0)
   return {
@@ -32,18 +32,18 @@ function useFileDrop(onFile: (f: File) => void) {
         e.preventDefault()
         depth.current = 0
         setOver(false)
-        const f = e.dataTransfer.files?.[0]
-        if (f) onFile(f)
+        const files = Array.from(e.dataTransfer.files ?? [])
+        if (files.length) onFiles(files)
       },
     },
   }
 }
 
 /** The large drop target shown before any image is loaded. */
-export function Dropzone({ onFile, loading }: { onFile: (f: File) => void; loading: boolean }) {
+export function Dropzone({ onFiles, loading }: { onFiles: (f: File[]) => void; loading: boolean }) {
   const { t } = useI18n()
   const input = useRef<HTMLInputElement>(null)
-  const { over, handlers } = useFileDrop(onFile)
+  const { over, handlers } = useFileDrop(onFiles)
 
   return (
     <div className="overflow-hidden rounded-xl bg-panel ring-1 ring-line">
@@ -79,11 +79,12 @@ export function Dropzone({ onFile, loading }: { onFile: (f: File) => void; loadi
             ref={input}
             type="file"
             accept={ACCEPT}
+            multiple
             className="sr-only"
             tabIndex={-1}
             onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) onFile(f)
+              const files = Array.from(e.target.files ?? [])
+              if (files.length) onFiles(files)
               e.target.value = ''
             }}
           />
@@ -115,7 +116,7 @@ export function Dropzone({ onFile, loading }: { onFile: (f: File) => void; loadi
             key={key}
             type="button"
             disabled={loading}
-            onClick={async () => onFile(await fetchSample(SAMPLES[key].url, SAMPLES[key].name))}
+            onClick={async () => onFiles([await fetchSample(SAMPLES[key].url, SAMPLES[key].name)])}
             className="rounded-md px-3 py-1 font-medium ring-1 ring-line-strong hover:bg-raised disabled:opacity-50"
           >
             {label}
@@ -127,10 +128,10 @@ export function Dropzone({ onFile, loading }: { onFile: (f: File) => void; loadi
 }
 
 /** Compact control to swap the image once one is loaded. Also accepts drops. */
-export function ReplaceButton({ onFile, loading }: { onFile: (f: File) => void; loading: boolean }) {
+export function ReplaceButton({ onFiles, loading }: { onFiles: (f: File[]) => void; loading: boolean }) {
   const { t } = useI18n()
   const input = useRef<HTMLInputElement>(null)
-  const { over, handlers } = useFileDrop(onFile)
+  const { over, handlers } = useFileDrop(onFiles)
   return (
     <>
       <button
@@ -149,11 +150,12 @@ export function ReplaceButton({ onFile, loading }: { onFile: (f: File) => void; 
         ref={input}
         type="file"
         accept={ACCEPT}
+        multiple
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          const f = e.target.files?.[0]
-          if (f) onFile(f)
+          const files = Array.from(e.target.files ?? [])
+          if (files.length) onFiles(files)
           e.target.value = ''
         }}
       />

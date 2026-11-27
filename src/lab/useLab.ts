@@ -48,7 +48,7 @@ export interface CurveState {
   size: { width: number; height: number } | null
 }
 
-const DEFAULT_SETTINGS: ConvertSettings = {
+export const DEFAULT_SETTINGS: ConvertSettings = {
   format: 'webp',
   quality: 75,
   lossless: false,

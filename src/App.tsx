@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo } from 'react'
+import { BatchView } from './batch/BatchView'
+import { useBatch } from './batch/useBatch'
 import { Dropzone, ReplaceButton } from './components/Dropzone'
 import { Header } from './components/Header'
 import { SettingsPanel } from './components/SettingsPanel'
@@ -24,7 +26,23 @@ const CurveSection = lazy(() => import('./sections/CurveSection').then((m) => ({
 export default function App() {
   const { t, lang } = useI18n()
   const lab = useLab()
+  const batch = useBatch()
   const { source, conversion, load } = lab
+  const inBatch = batch.items.length > 0
+
+  /** One file opens the lab; several open batch mode. */
+  const openFiles = useCallback(
+    (files: File[]) => {
+      if (files.length > 1) {
+        lab.reset()
+        batch.start(files)
+      } else if (files[0]) {
+        batch.clear()
+        void load(files[0])
+      }
+    },
+    [batch, lab, load],
+  )
 
   // Paste an image from the clipboard anywhere on the page.
   useEffect(() => {
@@ -49,7 +67,16 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen">
-      <Header onHome={source ? lab.reset : undefined} />
+      <Header
+        onHome={
+          source || inBatch
+            ? () => {
+                lab.reset()
+                batch.clear()
+              }
+            : undefined
+        }
+      />
 
       <main className="mx-auto max-w-[1240px] px-4 md:px-8">
         {errorText && (
@@ -61,7 +88,9 @@ export default function App() {
           </div>
         )}
 
-        {!source ? (
+        {inBatch ? (
+          <BatchView batch={batch} onBack={batch.clear} />
+        ) : !source ? (
           <div className="pb-20 pt-12 md:pt-20">
             <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
               <h1 className="text-display font-semibold tracking-[-0.02em] text-balance">{t.hero.title}</h1>
@@ -77,7 +106,7 @@ export default function App() {
               </div>
             </div>
             <div className="mt-12">
-              <Dropzone onFile={lab.load} loading={lab.loading} />
+              <Dropzone onFiles={openFiles} loading={lab.loading} />
             </div>
           </div>
         ) : (
@@ -91,7 +120,7 @@ export default function App() {
                   {formatLabel(source.format)}, {source.width} × {source.height}, {formatBytes(source.bytes)}
                 </p>
               </div>
-              <ReplaceButton onFile={lab.load} loading={lab.loading} />
+              <ReplaceButton onFiles={openFiles} loading={lab.loading} />
             </div>
 
             <div className="grid overflow-hidden rounded-xl bg-panel ring-1 ring-line lg:grid-cols-[minmax(0,1fr)_21rem]">

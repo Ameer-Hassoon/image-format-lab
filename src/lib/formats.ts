@@ -135,3 +135,15 @@ export function outputFileName(inputName: string, format: FormatId): string {
   const base = inputName.replace(/\.[^.]+$/, '') || 'image'
   return `${base}.${FORMATS[format].ext}`
 }
+
+/** Output file names, with a number added when two inputs share a name. */
+export function uniqueNames(names: string[]): string[] {
+  const used = new Map<string, number>()
+  return names.map((name) => {
+    const n = used.get(name) ?? 0
+    used.set(name, n + 1)
+    if (n === 0) return name
+    const dot = name.lastIndexOf('.')
+    return dot > 0 ? `${name.slice(0, dot)}-${n + 1}${name.slice(dot)}` : `${name}-${n + 1}`
+  })
+}

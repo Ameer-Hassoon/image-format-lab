@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { useI18n, tpl } from '../i18n/i18n'
 import { downloadBlob, MAX_SIDE } from '../lib/imageio'
-import { FORMAT_ORDER, FORMATS, outputFileName, type FormatId } from '../lib/formats'
+import { FORMATS, outputFileName } from '../lib/formats'
 import type { Conversion, SearchTarget, SourceImage } from '../lib/pipeline'
 import type { SearchState } from '../lab/useLab'
+import { FormatPicker } from './FormatPicker'
 import { SearchPanel } from './SearchPanel'
 import type { Chroma, ConvertSettings, Effort, SvgDetail } from '../lib/types'
 import { cx, Notice, Segmented, Spinner, Switch } from './ui'
@@ -64,29 +65,7 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
     >
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">{t.settings.format}</legend>
-        <div className="grid grid-cols-5 overflow-hidden rounded-lg ring-1 ring-line-strong" role="radiogroup" aria-label={t.settings.format}>
-          {FORMAT_ORDER.map((id: FormatId) => {
-            const active = id === s.format
-            const color = FORMATS[id].color
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => set({ format: id })}
-                className={cx(
-                  'ltr relative pb-2.5 pt-3.5 text-sm font-semibold transition-colors not-last:border-e not-last:border-line',
-                  active ? 'text-white' : 'bg-panel hover:bg-raised',
-                )}
-                style={active ? { background: color } : { color }}
-              >
-                {!active && <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />}
-                {FORMATS[id].label}
-              </button>
-            )
-          })}
-        </div>
+        <FormatPicker value={s.format} onChange={(id) => set({ format: id })} label={t.settings.format} />
         <p className="text-xs text-faint">{t.compression[f.compression]}</p>
       </fieldset>
 

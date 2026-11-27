@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compressionRatio, efficiencyScore, recommend, savedFraction, verdict } from './analysis'
-import { sniffFormat } from './formats'
+import { outputFileName, sniffFormat, uniqueNames } from './formats'
 import {
   channelImage,
   colorStats,
@@ -288,5 +288,15 @@ describe('YCbCr channels', () => {
     expect(y[4]).toBe(76)
     expect(cb[8]).toBe(255)
     expect(y[8]).toBe(29)
+  })
+})
+
+describe('file names', () => {
+  it('swaps the extension for the output format', () => {
+    expect(outputFileName('holiday.photo.jpeg', 'webp')).toBe('holiday.photo.webp')
+  })
+
+  it('numbers duplicate names so a zip keeps every file', () => {
+    expect(uniqueNames(['a.webp', 'b.webp', 'a.webp', 'a.webp'])).toEqual(['a.webp', 'b.webp', 'a-2.webp', 'a-3.webp'])
   })
 })
