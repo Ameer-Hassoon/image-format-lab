@@ -8,39 +8,11 @@ import { cx } from './ui'
 
 const TONE_COLOR = { great: 'var(--color-great)', ok: 'var(--color-ok)', warn: 'var(--color-warn)', bad: 'var(--color-bad)' }
 
-export function Stepper({ stage }: { stage: 1 | 2 | 3 | 4 }) {
-  const { t } = useI18n()
-  const steps = [t.steps.upload, t.steps.select, t.steps.convert, t.steps.compare]
-  return (
-    <ol aria-label={t.steps.label} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-      {steps.map((label, i) => {
-        const n = i + 1
-        const done = n < stage
-        const current = n === stage
-        return (
-          <li key={label} className="flex items-center gap-2" aria-current={current ? 'step' : undefined}>
-            <span
-              className={cx(
-                'num flex size-5 items-center justify-center rounded-full text-[11px] font-semibold',
-                done ? 'bg-png text-ink' : current ? 'bg-raised text-text ring-1 ring-png' : 'bg-raised text-faint',
-              )}
-            >
-              {n}
-            </span>
-            <span className={cx(current ? 'font-medium text-text' : done ? 'text-muted' : 'text-faint')}>{label}</span>
-            {n < 4 && <span aria-hidden className="mx-1 h-px w-5 bg-line-strong" />}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
 function Readout({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
   return (
     <div className="flex flex-col gap-1 px-4 py-4 md:px-5">
       <dt className="text-xs text-faint">{label}</dt>
-      <dd className="num ltr text-xl font-semibold tracking-tight md:text-2xl" style={color ? { color } : undefined}>
+      <dd className="num ltr font-display text-2xl font-semibold tracking-tight md:text-[1.875rem]" style={color ? { color } : undefined}>
         {value}
       </dd>
       {sub && <dd className="num ltr text-xs text-muted">{sub}</dd>}
@@ -68,7 +40,7 @@ export function SummaryStrip({ source, conversion }: { source: SourceImage; conv
 
   return (
     <section aria-label={t.summary.title} className="mt-6">
-      <div className="overflow-hidden rounded-2xl bg-panel ring-1 ring-line">
+      <div className="overflow-hidden rounded-xl bg-panel ring-1 ring-line">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3">
           <span className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: tone }}>
             <span aria-hidden className="size-2 rounded-full" style={{ background: tone }} />
@@ -132,7 +104,7 @@ export function SectionNav() {
     return () => io.disconnect()
   }, [])
   return (
-    <nav aria-label={t.nav.label} className="sticky top-0 z-20 -mx-4 border-b border-line bg-ink/90 px-4 backdrop-blur md:-mx-8 md:px-8">
+    <nav aria-label={t.nav.label} className="sticky top-0 z-20 -mx-4 border-b border-line bg-ink/95 px-4 backdrop-blur md:-mx-8 md:px-8">
       <ul className="flex gap-1 overflow-x-auto py-2 text-sm [scrollbar-width:none]">
         {NAV_IDS.map((id) => (
           <li key={id}>
@@ -141,7 +113,7 @@ export function SectionNav() {
               aria-current={active === id ? 'true' : undefined}
               className={cx(
                 'block whitespace-nowrap rounded-md px-3 py-1.5',
-                active === id ? 'bg-raised font-medium text-text' : 'text-muted hover:text-text',
+                active === id ? 'bg-text font-medium text-white' : 'text-muted hover:bg-raised hover:text-text',
               )}
             >
               {t.nav[id]}

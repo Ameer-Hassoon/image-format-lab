@@ -1,13 +1,21 @@
 import { REPO_URL } from '../config'
 import { useI18n } from '../i18n/i18n'
 
+/** Five format bars, each smaller than the last: what the lab measures. */
 export function LogoMark({ className }: { className?: string }) {
+  const bars: [number, number, string][] = [
+    [11, 12, '#c4512a'],
+    [20, 18, '#17806a'],
+    [29, 26, '#2f5fcc'],
+    [38, 32, '#7445c0'],
+    [47, 38, '#e0a52a'],
+  ]
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden>
-      <rect width="64" height="64" rx="14" fill="#172140" />
-      <path d="M14 46V26l10-10 10 10v20L24 36z" fill="#5eead4" />
-      <path d="M30 46V28l10-10 10 10v18L40 38z" fill="#a78bfa" />
-      <circle cx="46" cy="16" r="5" fill="#fcd68a" />
+      <rect width="64" height="64" rx="12" fill="#17191c" />
+      {bars.map(([x, y, fill]) => (
+        <rect key={x} x={x} y={y} width="7" height={52 - y} rx="1" fill={fill} />
+      ))}
     </svg>
   )
 }
@@ -15,7 +23,8 @@ export function LogoMark({ className }: { className?: string }) {
 export function Header({ onHome }: { onHome?: () => void }) {
   const { t, lang, setLang } = useI18n()
   return (
-    <header className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-4 py-4 md:px-8">
+    <header className="border-b border-line bg-panel">
+      <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-4 py-3 md:px-8">
       <a
         href="#top"
         onClick={(e) => {
@@ -24,9 +33,9 @@ export function Header({ onHome }: { onHome?: () => void }) {
             onHome()
           }
         }}
-        className="flex items-center gap-3 font-semibold tracking-tight"
+        className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight"
       >
-        <LogoMark className="size-8" />
+        <LogoMark className="size-7" />
         <span>{t.header.brand}</span>
       </a>
       <nav className="flex items-center gap-2 text-sm">
@@ -34,7 +43,7 @@ export function Header({ onHome }: { onHome?: () => void }) {
           href={REPO_URL}
           target="_blank"
           rel="noreferrer"
-          className="hidden rounded-md px-3 py-1.5 text-muted hover:text-text sm:inline-flex"
+          className="hidden rounded-md px-3 py-1.5 text-muted underline-offset-4 hover:text-text hover:underline sm:inline-flex"
         >
           {t.header.source}
         </a>
@@ -43,11 +52,12 @@ export function Header({ onHome }: { onHome?: () => void }) {
           onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
           aria-label={t.meta.otherLanguageLabel}
           lang={lang === 'en' ? 'ar' : 'en'}
-          className="rounded-md px-3 py-1.5 font-medium ring-1 ring-line hover:bg-raised"
+          className="rounded-md px-3 py-1.5 font-medium ring-1 ring-line-strong hover:bg-raised"
         >
           {t.meta.otherLanguage}
         </button>
       </nav>
+      </div>
     </header>
   )
 }

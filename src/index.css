@@ -8,34 +8,43 @@
 @import '@fontsource/ibm-plex-sans-arabic/600.css';
 @import '@fontsource/ibm-plex-sans-arabic/700.css';
 
+@import '@fontsource/ibm-plex-sans-condensed/500.css';
+@import '@fontsource/ibm-plex-sans-condensed/600.css';
+
 /*
- * Palette taken from the project presentation: deep navy ground, and one
- * colour per image format (JPG peach, PNG teal, WebP blue, AVIF violet,
- * SVG sand). Format colours carry meaning everywhere; nothing else uses them.
+ * A measuring instrument, not a landing page: a light neutral ground, white
+ * work surfaces and black ink. Images sit on a neutral dark-grey light table
+ * (as in photo editors) so their colours can be judged fairly. The five format
+ * colours are the only saturated colours on the page, and they always mean a
+ * format.
  */
 @theme {
-  --color-ink: #0a1022;
-  --color-panel: #10182e;
-  --color-raised: #172140;
-  --color-line: #243052;
-  --color-line-strong: #34426b;
-  --color-text: #eef2ff;
-  --color-muted: #a3aecb;
-  --color-faint: #7380a3;
-  --color-original: #c9d2ea;
+  --color-ink: #f2f3f1;
+  --color-panel: #ffffff;
+  --color-raised: #e9eae6;
+  --color-line: #dcddd8;
+  --color-line-strong: #b4b7b0;
+  --color-text: #17191c;
+  --color-muted: #4c5158;
+  --color-faint: #6b7078;
+  --color-original: #5d6168;
+  --color-accent: #17191c;
+  --color-stage: #26282c;
+  --color-stage-line: #3a3d42;
 
-  --color-jpg: #fdba8c;
-  --color-png: #5eead4;
-  --color-webp: #7ab2ff;
-  --color-avif: #a78bfa;
-  --color-svg: #fcd68a;
+  --color-jpg: #c4512a;
+  --color-png: #17806a;
+  --color-webp: #2f5fcc;
+  --color-avif: #7445c0;
+  --color-svg: #a8740c;
 
-  --color-great: #5eead4;
-  --color-ok: #7ab2ff;
-  --color-warn: #fcd68a;
-  --color-bad: #fb7185;
+  --color-great: #17806a;
+  --color-ok: #2f5fcc;
+  --color-warn: #a05f00;
+  --color-bad: #c22f3a;
 
   --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'IBM Plex Sans Condensed', 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, sans-serif;
 
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
@@ -48,17 +57,18 @@
   --text-xl: 1.5rem;
   --text-xl--line-height: 1.3;
   --text-2xl: 2rem;
-  --text-2xl--line-height: 1.2;
-  --text-display: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
-  --text-display--line-height: 1.04;
+  --text-2xl--line-height: 1.15;
+  --text-display: clamp(2.5rem, 1.5rem + 4vw, 4.75rem);
+  --text-display--line-height: 0.98;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html[lang='ar'] {
   --font-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, sans-serif;
 }
 
 html {
@@ -73,6 +83,12 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
 }
 
 html[lang='ar'] body {
@@ -92,23 +108,23 @@ html[lang='ar'] body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-png);
+  outline: 2px solid var(--color-webp);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
 /* Transparent pixels are shown on a subtle checkerboard. */
 .checker {
-  background-color: #1b2546;
+  background-color: #8d9096;
   background-image:
-    linear-gradient(45deg, #222d52 25%, transparent 25%), linear-gradient(-45deg, #222d52 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #222d52 75%), linear-gradient(-45deg, transparent 75%, #222d52 75%);
-  background-size: 20px 20px;
+    linear-gradient(45deg, #a3a6ab 25%, transparent 25%), linear-gradient(-45deg, #a3a6ab 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #a3a6ab 75%), linear-gradient(-45deg, transparent 75%, #a3a6ab 75%);
+  background-size: 16px 16px;
   background-position:
     0 0,
-    0 10px,
-    10px -10px,
-    -10px 0;
+    0 8px,
+    8px -8px,
+    -8px 0;
 }
 
 .pixelated {
@@ -116,7 +132,7 @@ html[lang='ar'] body {
 }
 
 input[type='range'] {
-  accent-color: var(--accent, var(--color-png));
+  accent-color: var(--accent, var(--color-text));
 }
 
 @media (prefers-reduced-motion: reduce) {

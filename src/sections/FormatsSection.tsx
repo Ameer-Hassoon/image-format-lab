@@ -20,13 +20,10 @@ export function FormatsSection({ source, compare }: { source: SourceImage; compa
     <Section id="formats" title={t.formats.title} intro={tpl(t.formats.intro, { q: compare.quality || '…' })}>
       {best && (
         <div
-          className="mb-6 rounded-2xl p-5 ring-1"
-          style={{
-            background: `color-mix(in srgb, ${FORMATS[best.pick.format].color} 9%, var(--color-panel))`,
-            ['--tw-ring-color' as string]: `color-mix(in srgb, ${FORMATS[best.pick.format].color} 45%, transparent)`,
-          }}
+          className="mb-6 rounded-xl border-s-[6px] bg-panel p-5 ring-1 ring-line"
+          style={{ borderColor: FORMATS[best.pick.format].color }}
         >
-          <p className="text-xl font-semibold">
+          <p className="font-display text-2xl font-semibold">
             {tpl(t.formats.best, { format: '' })}
             <span className="ltr" style={{ color: FORMATS[best.pick.format].color }}>
               {FORMATS[best.pick.format].label}
@@ -36,7 +33,7 @@ export function FormatsSection({ source, compare }: { source: SourceImage; compa
         </div>
       )}
 
-      <div className="relative overflow-x-auto rounded-2xl bg-panel ring-1 ring-line">
+      <div className="relative overflow-x-auto rounded-xl bg-panel ring-1 ring-line">
         <table className="w-full min-w-[46rem] text-sm">
           <thead>
             <tr className="border-b border-line text-xs text-faint">
@@ -65,7 +62,7 @@ export function FormatsSection({ source, compare }: { source: SourceImage; compa
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-3">
                       <span className="num ltr w-20 shrink-0 font-semibold">{formatBytes(r.bytes)}</span>
-                      <span className="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-ink" dir="ltr">
+                      <span className="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-raised" dir="ltr">
                         <span className="block h-full rounded-full" style={{ width: `${Math.max(1, (r.bytes / maxBytes) * 100)}%`, background: color }} />
                       </span>
                     </div>
@@ -99,7 +96,7 @@ export function FormatsSection({ source, compare }: { source: SourceImage; compa
                   <td colSpan={6} className="px-5 py-3">
                     {compare.current === f ? (
                       <span className="inline-flex items-center gap-2">
-                        <Spinner className="text-png" />
+                        <Spinner />
                         {tpl(t.formats.running, { format: FORMATS[f].label })}
                       </span>
                     ) : (

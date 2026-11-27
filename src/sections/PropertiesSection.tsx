@@ -72,7 +72,7 @@ export function PropertiesSection({ source, conversion }: { source: SourceImage;
 
   return (
     <Section id="properties" title={p.title} intro={p.intro}>
-      <div className="relative overflow-x-auto rounded-2xl bg-panel ring-1 ring-line">
+      <div className="relative overflow-x-auto rounded-xl bg-panel ring-1 ring-line">
         <table className="w-full min-w-[28rem] text-sm">
           <thead>
             <tr className="border-b border-line text-xs text-faint">

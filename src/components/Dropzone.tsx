@@ -46,34 +46,33 @@ export function Dropzone({ onFile, loading }: { onFile: (f: File) => void; loadi
   const { over, handlers } = useFileDrop(onFile)
 
   return (
-    <div
-      {...handlers}
-      className={cx(
-        'relative overflow-hidden rounded-2xl bg-panel ring-1 transition-[box-shadow,background-color]',
-        over ? 'bg-raised ring-2 ring-png' : 'ring-line',
-      )}
-    >
-      <div className="grid gap-10 px-6 py-10 md:grid-cols-[1fr_auto] md:items-center md:px-12 md:py-14">
-        <div>
+    <div className="overflow-hidden rounded-xl bg-panel ring-1 ring-line">
+      {/* The light table: the same neutral grey the image is shown on later. */}
+      <div {...handlers} className="bg-stage p-3 md:p-4">
+        <div
+          className={cx(
+            'flex min-h-72 flex-col items-center justify-center gap-5 rounded-lg border-2 border-dashed px-6 py-12 text-center transition-colors',
+            over ? 'border-white/70 bg-white/5' : 'border-stage-line',
+          )}
+        >
           {loading ? (
-            <p className="flex items-center gap-3 text-lg font-medium" role="status">
-              <Spinner className="text-png" /> {t.drop.reading}
+            <p className="flex items-center gap-3 text-lg font-medium text-white" role="status">
+              <Spinner /> {t.drop.reading}
             </p>
           ) : (
             <>
-              <p className="text-xl font-semibold">{t.drop.prompt}</p>
-              <p className="mt-2 text-muted">
-                {t.drop.or}{' '}
-                <button
-                  type="button"
-                  onClick={() => input.current?.click()}
-                  className="rounded-md bg-png px-3 py-1 font-semibold text-ink hover:bg-png/90"
-                >
-                  {t.drop.choose}
-                </button>
-              </p>
-              <p className="mt-6 text-sm text-faint">{t.drop.accepted}</p>
-              <p className="text-sm text-faint">{t.drop.paste}</p>
+              <p className="font-display text-2xl font-semibold text-white md:text-3xl">{t.drop.prompt}</p>
+              <button
+                type="button"
+                onClick={() => input.current?.click()}
+                className="rounded-md bg-white px-5 py-2.5 font-semibold text-text hover:bg-white/90"
+              >
+                {t.drop.choose}
+              </button>
+              <div className="text-sm text-white/60">
+                <p>{t.drop.accepted}</p>
+                <p>{t.drop.paste}</p>
+              </div>
             </>
           )}
           <input
@@ -89,30 +88,22 @@ export function Dropzone({ onFile, loading }: { onFile: (f: File) => void; loadi
             }}
           />
         </div>
-
-        {/* The five formats as file tiles, echoing the presentation. */}
-        <ul className="flex flex-wrap gap-3 md:justify-end" aria-label="JPG, PNG, WebP, AVIF, SVG">
-          {FORMAT_ORDER.map((id, i) => (
-            <li
-              key={id}
-              className="relative flex h-24 w-[4.5rem] flex-col justify-end rounded-lg bg-raised p-2.5 ring-1 ring-line"
-              style={{ transform: `translateY(${i % 2 ? 10 : 0}px)` }}
-            >
-              <span
-                aria-hidden
-                className="absolute end-0 top-0 size-5 rounded-es-md rounded-se-lg"
-                style={{ background: FORMATS[id].color, opacity: 0.85 }}
-              />
-              <span className="mb-auto mt-1 block h-1 w-8 rounded-full" style={{ background: FORMATS[id].color }} />
-              <span className="ltr text-sm font-semibold" style={{ color: FORMATS[id].color }}>
-                {FORMATS[id].label}
-              </span>
-            </li>
-          ))}
-        </ul>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-line px-6 py-4 text-sm md:px-12">
+      {/* What each output format is, in the colour it carries through the whole lab. */}
+      <ul className="grid grid-cols-2 border-b border-line sm:grid-cols-5">
+        {FORMAT_ORDER.map((id) => (
+          <li key={id} className="border-line px-4 py-3 not-last:border-e max-sm:border-b max-sm:odd:border-e">
+            <span aria-hidden className="mb-2 block h-1 w-full rounded-full" style={{ background: FORMATS[id].color }} />
+            <span className="ltr block font-display text-lg font-semibold" style={{ color: FORMATS[id].color }}>
+              {FORMATS[id].label}
+            </span>
+            <span className="text-xs text-muted">{t.compression[FORMATS[id].compression]}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm md:px-5">
         <span className="text-muted">{t.drop.samples}</span>
         {(
           [
@@ -147,11 +138,11 @@ export function ReplaceButton({ onFile, loading }: { onFile: (f: File) => void; 
         {...handlers}
         onClick={() => input.current?.click()}
         className={cx(
-          'inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium ring-1 hover:bg-raised',
-          over ? 'ring-png' : 'ring-line-strong',
+          'inline-flex items-center gap-2 rounded-md bg-panel px-3 py-1.5 text-sm font-medium ring-1 hover:bg-raised',
+          over ? 'ring-2 ring-text' : 'ring-line-strong',
         )}
       >
-        {loading && <Spinner className="text-png" />}
+        {loading && <Spinner />}
         {t.drop.replace}
       </button>
       <input

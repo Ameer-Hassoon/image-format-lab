@@ -8,8 +8,8 @@ import { CURVE_FORMATS, CURVE_QUALITIES, type CurvePoint } from '../lib/pipeline
 import type { CurveState } from '../lab/useLab'
 
 const TOTAL = CURVE_QUALITIES.length * CURVE_FORMATS.length + 1
-const AXIS = { stroke: '#7380a3', fontSize: 12 }
-const GRID = '#243052'
+const AXIS = { fill: '#6b7078', fontSize: 12 }
+const GRID = '#dcddd8'
 
 interface TipProps {
   active?: boolean
@@ -21,7 +21,7 @@ function Tip({ active, payload }: TipProps) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   return (
-    <div className="rounded-lg bg-ink px-3 py-2 text-xs shadow-xl ring-1 ring-line-strong">
+    <div className="rounded-lg bg-panel px-3 py-2 text-xs shadow-lg ring-1 ring-line-strong">
       <FormatName format={p.format} />
       <dl className="num mt-1 grid grid-cols-[auto_auto] gap-x-4 text-muted">
         {p.format !== 'png' && (
@@ -43,7 +43,7 @@ function Tip({ active, payload }: TipProps) {
 
 function ChartFrame({ title, children }: { title: string; children: ReactElement }) {
   return (
-    <figure className="rounded-2xl bg-panel p-4 ring-1 ring-line md:p-5">
+    <figure className="rounded-xl bg-panel p-4 ring-1 ring-line md:p-5">
       <figcaption className="mb-3 font-semibold">{title}</figcaption>
       <div className="h-72" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
@@ -71,7 +71,7 @@ export function CurveSection({ curve }: { curve: CurveState }) {
       aside={
         curve.status === 'running' ? (
           <span className="inline-flex items-center gap-2 text-sm text-muted" role="status">
-            <Spinner className="text-png" />
+            <Spinner />
             {tpl(t.curve.running, { done: curve.points.length, total: TOTAL })}
           </span>
         ) : null
@@ -98,7 +98,7 @@ export function CurveSection({ curve }: { curve: CurveState }) {
               domain={['auto', 'auto']}
               ticks={[0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16]}
               tickFormatter={(v: number) => (v < 1 ? String(v) : fmt.int(v))}
-              label={{ value: t.curve.bppLog, position: 'insideBottom', offset: -14, fill: '#a3aecb', fontSize: 12 }}
+              label={{ value: t.curve.bppLog, position: 'insideBottom', offset: -14, fill: '#4c5158', fontSize: 12 }}
               allowDuplicatedCategory={false}
             />
             <YAxis
@@ -109,9 +109,9 @@ export function CurveSection({ curve }: { curve: CurveState }) {
               domain={[yMin, 1]}
               tickFormatter={(v: number) => v.toFixed(2)}
               width={56}
-              label={{ value: t.curve.ssim, angle: -90, position: 'insideLeft', offset: 10, fill: '#a3aecb', fontSize: 12, style: { textAnchor: 'middle' } }}
+              label={{ value: t.curve.ssim, angle: -90, position: 'insideLeft', offset: 10, fill: '#4c5158', fontSize: 12, style: { textAnchor: 'middle' } }}
             />
-            <Tooltip content={<Tip />} cursor={{ stroke: '#34426b' }} />
+            <Tooltip content={<Tip />} cursor={{ stroke: '#b4b7b0' }} />
             {CURVE_FORMATS.map((f) => (
               <Line
                 key={f}
@@ -139,7 +139,7 @@ export function CurveSection({ curve }: { curve: CurveState }) {
               ticks={[0, 20, 40, 60, 80, 100]}
               tick={AXIS}
               stroke={GRID}
-              label={{ value: t.curve.quality, position: 'insideBottom', offset: -14, fill: '#a3aecb', fontSize: 12 }}
+              label={{ value: t.curve.quality, position: 'insideBottom', offset: -14, fill: '#4c5158', fontSize: 12 }}
               allowDuplicatedCategory={false}
             />
             <YAxis
@@ -149,9 +149,9 @@ export function CurveSection({ curve }: { curve: CurveState }) {
               stroke={GRID}
               tickFormatter={(v: number) => fmt.int(v / 1024)}
               width={56}
-              label={{ value: t.curve.kb, angle: -90, position: 'insideLeft', offset: 10, fill: '#a3aecb', fontSize: 12, style: { textAnchor: 'middle' } }}
+              label={{ value: t.curve.kb, angle: -90, position: 'insideLeft', offset: 10, fill: '#4c5158', fontSize: 12, style: { textAnchor: 'middle' } }}
             />
-            <Tooltip content={<Tip />} cursor={{ stroke: '#34426b' }} />
+            <Tooltip content={<Tip />} cursor={{ stroke: '#b4b7b0' }} />
             {CURVE_FORMATS.map((f) => (
               <Line
                 key={f}

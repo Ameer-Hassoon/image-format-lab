@@ -76,6 +76,10 @@ export function useLab() {
   const bgCodec = useRef<Codec | null>(null)
   /** Increments on every new job so late results from cancelled work are dropped. */
   const jobId = useRef(0)
+  /** True while the main worker is busy with a conversion. */
+  const inFlight = useRef(false)
+  /** Pending automatic re-conversion after a settings change. */
+  const autoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const [source, setSource] = useState<SourceImage | null>(null)
   const [loading, setLoading] = useState(false)
@@ -104,6 +108,7 @@ export function useLab() {
 
   useEffect(
     () => () => {
+      clearTimeout(autoTimer.current)
       mainCodec.current?.dispose()
       bgCodec.current?.dispose()
     },
@@ -165,7 +170,11 @@ export function useLab() {
   const runConversion = useCallback(
     async (src: SourceImage, s: ConvertSettings) => {
       const job = ++jobId.current
+      clearTimeout(autoTimer.current)
       stopBackground()
+      // A newer request wins: stop the old encode instead of queueing behind it.
+      if (inFlight.current) resetMain()
+      inFlight.current = true
       setConverting(true)
       setError(null)
       try {
@@ -174,6 +183,7 @@ export function useLab() {
           URL.revokeObjectURL(conv.url)
           return
         }
+        inFlight.current = false
         setConversion((old) => {
           if (old) URL.revokeObjectURL(old.url)
           return conv
@@ -182,19 +192,24 @@ export function useLab() {
         void startBackground(conv, src, job)
       } catch (err) {
         if (jobId.current !== job) return
+        inFlight.current = false
         console.error(err)
         setConverting(false)
         setError({ kind: 'convertFailed', detail: err instanceof Error ? err.message : String(err) })
       }
     },
-    [codec, startBackground, stopBackground],
+    [codec, resetMain, startBackground, stopBackground],
   )
 
   const load = useCallback(
     async (file: File) => {
       const job = ++jobId.current
+      clearTimeout(autoTimer.current)
       stopBackground()
-      if (converting) resetMain()
+      if (inFlight.current) {
+        resetMain()
+        inFlight.current = false
+      }
       setLoading(true)
       setConverting(false)
       setError(null)
@@ -228,15 +243,32 @@ export function useLab() {
         else setError({ kind: 'unreadable' })
       }
     },
-    [codec, converting, resetMain, runConversion, settings, stopBackground],
+    [codec, resetMain, runConversion, settings, stopBackground],
   )
 
   const convertNow = useCallback(() => {
     if (source) void runConversion(source, settings)
   }, [runConversion, settings, source])
 
+  /**
+   * Changing any setting re-runs the conversion, so picking a format shows that
+   * format straight away. Rapid changes (dragging a slider, typing a width) are
+   * collapsed into one conversion after a short pause.
+   */
+  const updateSettings = useCallback(
+    (next: ConvertSettings) => {
+      setSettings(next)
+      if (!source) return
+      clearTimeout(autoTimer.current)
+      autoTimer.current = setTimeout(() => void runConversion(source, next), 250)
+    },
+    [runConversion, source],
+  )
+
   const reset = useCallback(() => {
     jobId.current++
+    clearTimeout(autoTimer.current)
+    inFlight.current = false
     stopBackground()
     resetMain()
     setSource((old) => {
@@ -259,7 +291,7 @@ export function useLab() {
     error,
     clearError: () => setError(null),
     settings,
-    setSettings,
+    setSettings: updateSettings,
     conversion,
     converting,
     compare,
@@ -267,7 +299,6 @@ export function useLab() {
     load,
     convertNow,
     reset,
-    stale: conversion !== null && settingsChanged(conversion.settings, settings),
   }
 }
 

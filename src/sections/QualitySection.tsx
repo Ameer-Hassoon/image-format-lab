@@ -14,7 +14,7 @@ function SsimScale({ value }: { value: number }) {
     <div className="mt-6" dir="ltr">
       <div className="relative h-2 rounded-full" style={{ background: 'linear-gradient(90deg, var(--color-bad), var(--color-warn) 40%, var(--color-ok) 62%, var(--color-great) 85%)' }}>
         <div
-          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text shadow-[0_0_0_3px_var(--color-ink)]"
+          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text shadow-[0_0_0_3px_var(--color-panel)] ring-1 ring-text/20"
           style={{ left: `${pos(value)}%` }}
         />
       </div>
@@ -48,9 +48,9 @@ export function QualitySection({ conversion }: { conversion: Conversion }) {
   ]
 
   const channels: [string, number, string][] = [
-    [t.quality.red, e.psnrR, '#fb7185'],
-    [t.quality.green, e.psnrG, '#5eead4'],
-    [t.quality.blue, e.psnrB, '#7ab2ff'],
+    [t.quality.red, e.psnrR, '#c22f3a'],
+    [t.quality.green, e.psnrG, '#17806a'],
+    [t.quality.blue, e.psnrB, '#2f5fcc'],
   ]
 
   return (
@@ -58,7 +58,7 @@ export function QualitySection({ conversion }: { conversion: Conversion }) {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div>
           <p className="text-sm text-faint">{t.quality.ssim}</p>
-          <p className="num text-[3.5rem] font-semibold leading-none tracking-tight" style={{ color: tone }}>
+          <p className="num font-display text-[4rem] font-semibold leading-none tracking-tight" style={{ color: tone }}>
             {fmt.three(a.ssim)}
           </p>
           <p className="mt-4 text-xl font-semibold" style={{ color: tone }}>
@@ -74,7 +74,7 @@ export function QualitySection({ conversion }: { conversion: Conversion }) {
               return (
                 <li key={label} className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-3 text-sm">
                   <span className="text-muted">{label}</span>
-                  <span className="h-2 overflow-hidden rounded-full bg-ink ring-1 ring-line" dir="ltr">
+                  <span className="h-2 overflow-hidden rounded-full bg-raised" dir="ltr">
                     <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
                   </span>
                   <span className="num ltr text-end font-medium">{formatDb(value)}</span>

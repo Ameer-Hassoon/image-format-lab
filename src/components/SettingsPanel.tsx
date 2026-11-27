@@ -13,7 +13,6 @@ interface Props {
   onConvert: () => void
   converting: boolean
   conversion: Conversion | null
-  stale: boolean
   sourceHasAlpha: boolean
 }
 
@@ -31,7 +30,7 @@ function Field({ label, htmlFor, children, hint }: { label: string; htmlFor?: st
 
 const clampSide = (n: number) => Math.min(MAX_SIDE, Math.max(1, Math.round(n) || 1))
 
-export function SettingsPanel({ source, settings: s, onChange, onConvert, converting, conversion, stale, sourceHasAlpha }: Props) {
+export function SettingsPanel({ source, settings: s, onChange, onConvert, converting, conversion, sourceHasAlpha }: Props) {
   const { t } = useI18n()
   const f = FORMATS[s.format]
   const set = (patch: Partial<ConvertSettings>) => onChange({ ...s, ...patch })
@@ -51,7 +50,7 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
 
   return (
     <form
-      className="flex flex-col gap-5 rounded-2xl bg-panel p-5 ring-1 ring-line lg:sticky lg:top-4"
+      className="flex flex-col gap-5 border-line p-5 max-lg:border-t lg:border-s"
       aria-label={t.settings.title}
       onSubmit={(e) => {
         e.preventDefault()
@@ -61,9 +60,10 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
     >
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">{t.settings.format}</legend>
-        <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={t.settings.format}>
+        <div className="grid grid-cols-5 overflow-hidden rounded-lg ring-1 ring-line-strong" role="radiogroup" aria-label={t.settings.format}>
           {FORMAT_ORDER.map((id: FormatId) => {
             const active = id === s.format
+            const color = FORMATS[id].color
             return (
               <button
                 key={id}
@@ -72,11 +72,12 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
                 aria-checked={active}
                 onClick={() => set({ format: id })}
                 className={cx(
-                  'ltr rounded-lg py-2.5 text-sm font-semibold ring-1 transition-colors',
-                  active ? 'bg-raised' : 'text-muted ring-line hover:text-text',
+                  'ltr relative pb-2.5 pt-3.5 text-sm font-semibold transition-colors not-last:border-e not-last:border-line',
+                  active ? 'text-white' : 'bg-panel hover:bg-raised',
                 )}
-                style={active ? { color: FORMATS[id].color, boxShadow: `inset 0 0 0 1.5px ${FORMATS[id].color}` } : undefined}
+                style={active ? { background: color } : { color }}
               >
+                {!active && <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />}
                 {FORMATS[id].label}
               </button>
             )
@@ -101,7 +102,7 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
               onChange={(e) => set({ quality: Number(e.target.value) })}
               className="w-full"
             />
-            <output htmlFor="quality-input" className="num w-9 text-end font-semibold" style={{ color: f.color }}>
+            <output htmlFor="quality-input" className="num w-9 text-end font-display text-lg font-semibold">
               {s.quality}
             </output>
           </div>
@@ -124,7 +125,7 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
                 onChange={(e) => set({ svgColors: Number(e.target.value) })}
                 className="w-full"
               />
-              <output htmlFor="svg-colors" className="num w-9 text-end font-semibold" style={{ color: f.color }}>
+              <output htmlFor="svg-colors" className="num w-9 text-end font-display text-lg font-semibold">
                 {s.svgColors}
               </output>
             </div>
@@ -160,7 +161,7 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
         </Field>
       )}
 
-      <details className="group rounded-lg ring-1 ring-line [&[open]]:pb-4">
+      <details className="group rounded-lg ring-1 ring-line-strong [&[open]]:pb-4">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
           <span>{t.settings.moreOptions}</span>
           <span className="flex items-center gap-2 text-xs font-normal text-faint">
@@ -191,7 +192,7 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
                 max={MAX_SIDE}
                 value={value}
                 onChange={(e) => setter(Number(e.target.value))}
-                className="num rounded-md bg-ink px-2.5 py-1.5 text-sm text-text ring-1 ring-line focus:ring-line-strong"
+                className="num rounded-md bg-panel px-2.5 py-1.5 text-sm text-text ring-1 ring-line-strong"
               />
             </label>
           ))}
@@ -226,33 +227,34 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
               type="color"
               value={s.background}
               onChange={(e) => set({ background: e.target.value })}
-              className="h-8 w-12 cursor-pointer rounded-md bg-ink ring-1 ring-line"
+              className="h-8 w-12 cursor-pointer rounded-md bg-panel ring-1 ring-line-strong"
             />
             <span className="num ltr text-sm text-muted">{s.background}</span>
           </div>
         </Field>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-line pt-5">
-        {stale && !converting && <p className="text-xs text-warn">{t.settings.stale}</p>}
+      <div className="flex flex-col gap-3 border-t border-line pt-5">
+        <p className="flex min-h-5 items-center gap-2 text-xs text-faint" role="status">
+          {converting ? (
+            <>
+              <Spinner className="size-3.5" /> {t.settings.converting}
+            </>
+          ) : (
+            t.settings.auto
+          )}
+        </p>
         <button
-          type="submit"
-          disabled={converting}
-          className="flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold text-ink transition-opacity disabled:opacity-60"
-          style={{ background: f.color }}
+          type="button"
+          disabled={!conversion || converting}
+          onClick={() => conversion && downloadBlob(conversion.blob, outputFileName(source.name, conversion.format))}
+          className="flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 font-semibold text-white hover:bg-accent/85 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {converting && <Spinner />}
-          {converting ? t.settings.converting : tpl(t.settings.convert, { format: f.label })}
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+            <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" />
+          </svg>
+          {tpl(t.settings.download, { format: FORMATS[conversion?.format ?? s.format].label })}
         </button>
-        {conversion && (
-          <button
-            type="button"
-            onClick={() => downloadBlob(conversion.blob, outputFileName(source.name, conversion.format))}
-            className="rounded-lg px-4 py-2.5 font-semibold ring-1 ring-line-strong hover:bg-raised"
-          >
-            {tpl(t.settings.download, { format: FORMATS[conversion.format].label })}
-          </button>
-        )}
       </div>
     </form>
   )

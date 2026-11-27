@@ -155,7 +155,7 @@ export function ChangesSection({ conversion }: { conversion: Conversion }) {
         />
       }
     >
-      <div className="rounded-2xl bg-panel p-3 ring-1 ring-line md:p-5">
+      <div className="rounded-xl bg-panel p-3 ring-1 ring-line md:p-5">
         {map && (
           <PixelCanvas
             pixels={map}

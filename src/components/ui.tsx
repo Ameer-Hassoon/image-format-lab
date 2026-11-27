@@ -24,10 +24,10 @@ export function Section({
     <section id={id} aria-labelledby={`${id}-title`} className="border-t border-line py-14 md:py-20">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="max-w-2xl">
-          <h2 id={`${id}-title`} className="text-2xl font-semibold tracking-tight">
+          <h2 id={`${id}-title`} className="text-2xl font-semibold tracking-tight md:text-[2.5rem] md:leading-[1.05]">
             {title}
           </h2>
-          {intro && <p className="mt-2 text-muted">{intro}</p>}
+          {intro && <p className="mt-3 text-muted">{intro}</p>}
         </div>
         {aside}
       </div>
@@ -50,7 +50,7 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md'
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg bg-ink p-1 ring-1 ring-line">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg bg-raised p-1">
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -63,7 +63,7 @@ export function Segmented<T extends string>({
             className={cx(
               'rounded-md font-medium transition-colors',
               size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
-              active ? 'bg-raised text-text shadow-[inset_0_0_0_1px_var(--color-line-strong)]' : 'text-muted hover:text-text',
+              active ? 'bg-panel text-text shadow-sm ring-1 ring-line-strong' : 'text-muted hover:text-text',
             )}
           >
             {o.label}
@@ -119,13 +119,13 @@ export function Switch({
       <span
         aria-hidden
         className={cx(
-          'relative mt-0.5 h-5 w-9 shrink-0 rounded-full ring-1 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-png',
-          checked ? 'bg-png/80 ring-png' : 'bg-ink ring-line-strong',
+          'relative mt-0.5 h-5 w-9 shrink-0 rounded-full ring-1 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-webp',
+          checked ? 'bg-accent ring-accent' : 'bg-raised ring-line-strong',
         )}
       >
         <span
           className={cx(
-            'absolute top-0.5 size-4 rounded-full bg-text transition-[inset-inline-start]',
+            'absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-[inset-inline-start]',
             checked ? 'start-[1.125rem]' : 'start-0.5',
           )}
         />
@@ -159,7 +159,7 @@ export function Spinner({ className }: { className?: string }) {
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) {
   const color = tone === 'bad' ? 'var(--color-bad)' : tone === 'warn' ? 'var(--color-warn)' : 'var(--color-webp)'
   return (
-    <p className="rounded-e-lg border-s-[3px] bg-raised/60 px-3 py-2 text-xs text-muted" style={{ borderColor: color }}>
+    <p className="rounded-e-md border-s-[3px] bg-ink px-3 py-2 text-xs text-muted" style={{ borderColor: color }}>
       {children}
     </p>
   )

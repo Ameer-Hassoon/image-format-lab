@@ -14,7 +14,7 @@ function Bar({ label, sub, bytes, max, color, striped }: { label: string; sub: s
         <div className="num ltr text-xs text-faint">{sub}</div>
       </div>
       <div className="flex items-center gap-3">
-        <div className="h-7 flex-1 overflow-hidden rounded-md bg-ink ring-1 ring-line">
+        <div className="h-7 flex-1 overflow-hidden rounded-md bg-raised">
           <div
             className="h-full rounded-md transition-[width] duration-700"
             style={{
@@ -70,13 +70,13 @@ export function SizeSection({ source, conversion }: { source: SourceImage; conve
           <dl className="mt-4 flex gap-10">
             <div>
               <dt className="text-xs text-faint">{t.size.original}</dt>
-              <dd className="num text-2xl font-semibold" style={{ color: 'var(--color-original)' }}>
+              <dd className="num font-display text-3xl font-semibold" style={{ color: 'var(--color-original)' }}>
                 {fmt.two(bppIn)}
               </dd>
             </div>
             <div>
               <dt className="text-xs text-faint">{t.size.converted}</dt>
-              <dd className="num text-2xl font-semibold" style={{ color }}>
+              <dd className="num font-display text-3xl font-semibold" style={{ color }}>
                 {fmt.two(bppOut)}
               </dd>
             </div>
@@ -86,7 +86,7 @@ export function SizeSection({ source, conversion }: { source: SourceImage; conve
           <h3 className="font-semibold">{t.size.efficiency}</h3>
           <p className="mt-1 text-sm text-muted">{t.size.efficiencyHint}</p>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <span className="num text-4xl font-semibold tracking-tight">{fmt.one(score)}</span>
+            <span className="num font-display text-5xl font-semibold tracking-tight">{fmt.one(score)}</span>
             <span className="text-sm text-faint">/ 100</span>
             <code className="num ltr rounded-md bg-raised px-2 py-1 text-xs text-muted">
               {t.size.efficiencyFormula} = {formatPercent(Math.max(0, saved))} × {fmt.three(conversion.analysis.ssim)} × 100

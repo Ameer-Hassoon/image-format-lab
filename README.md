@@ -15,12 +15,13 @@ Everything runs locally in the browser. Images are never uploaded.
 **Conversion**
 - Input: JPG, PNG, WebP, AVIF, SVG, GIF, BMP (drag and drop, file picker, or paste with Ctrl+V)
 - Output: JPG, PNG, WebP, AVIF and SVG
+- Live results: picking a format or changing any setting converts the image again straight away
 - Quality slider, lossless mode (WebP, AVIF), encoding effort (speed vs size)
 - Resizing with locked aspect ratio, grayscale conversion
 - Transparency handling: a chosen background colour fills transparent areas for JPG
 - Vector processing: SVG input is rasterised at any size; raster images are traced into SVG paths (vectorisation)
 
-**Analysis** (scroll down after converting)
+**Analysis** (scroll down below the converter)
 | Section | What it shows |
 |---|---|
 | Summary | New size, space saved, compression ratio, PSNR, SSIM, efficiency score, quality verdict |

@@ -72,7 +72,7 @@ export function ColorSection({ conversion }: { conversion: Conversion }) {
         />
       }
     >
-      <div className="rounded-2xl bg-panel p-5 ring-1 ring-line">
+      <div className="rounded-xl bg-panel p-5 ring-1 ring-line">
         <ul className="mb-4 flex flex-wrap gap-5 text-sm">
           <li className="flex items-center gap-2">
             <span aria-hidden className="h-3 w-5 rounded-sm" style={{ background: 'var(--color-original)', opacity: 0.5 }} />

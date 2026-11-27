@@ -9,15 +9,14 @@ export const en = {
     source: 'Source code',
   },
   hero: {
-    title: 'Convert an image. Measure what it cost.',
+    title: 'Convert an image and measure exactly what changes.',
     subtitle:
-      'Turn JPG, PNG, WebP, AVIF and SVG into each other, then scroll down to see how much size, quality and time every conversion really takes.',
+      'Pick JPG, PNG, WebP, AVIF or SVG. The lab shows the new file size, how much quality was lost (PSNR, SSIM) and how long the conversion took.',
     privacy: 'Everything runs in your browser. Your images are never uploaded.',
   },
   drop: {
     prompt: 'Drop an image here',
-    or: 'or',
-    choose: 'choose a file',
+    choose: 'Choose a file',
     paste: 'You can also paste an image with Ctrl+V.',
     accepted: 'JPG, PNG, WebP, AVIF, SVG, GIF or BMP, up to 50 megapixels',
     samples: 'No image at hand? Try a sample:',
@@ -32,13 +31,6 @@ export const en = {
     unreadable: "The file couldn't be decoded. It may be damaged or use an unusual variant of its format.",
     convertFailed: 'Conversion failed: {detail}',
     dismiss: 'Dismiss',
-  },
-  steps: {
-    label: 'Progress',
-    upload: 'Upload',
-    select: 'Select',
-    convert: 'Convert',
-    compare: 'Compare',
   },
   compression: {
     lossy: 'Lossy',
@@ -75,9 +67,8 @@ export const en = {
     detailMedium: 'Medium',
     detailHigh: 'High',
     svgHint: 'Vectorizing traces areas of flat colour into shapes. It works best for logos, icons and simple graphics.',
-    convert: 'Convert to {format}',
     converting: 'Converting…',
-    stale: 'Settings changed. Convert again to update the results.',
+    auto: 'Changes apply as you make them.',
     download: 'Download {format}',
   },
   viewer: {
