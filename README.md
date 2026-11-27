@@ -26,7 +26,7 @@ From the built-in benchmark: JPG, WebP and AVIF at 11 quality settings on the 24
 
 1. **AVIF is the most efficient format** by either measure: 16–43% smaller than JPG for the same quality, and better on 23 of 24 photos even by SSIM.
 2. **The quality metric can flip the conclusion.** WebP beats JPG by 26% when quality is measured with PSNR, but needs 4% *more* bits when it is measured with SSIM. Each encoder is tuned for a different idea of quality, which is why codec comparisons should report more than one metric.
-3. **AVIF's efficiency costs time:** about 1 s per 768 × 512 photo on average, against 0.09 s for WebP and 0.14 s for JPG (balanced effort, in the browser).
+3. **AVIF's efficiency costs time:** about 1.1 s per 768 × 512 photo on average, against 0.08 s for WebP and 0.15 s for JPG (balanced effort, in the browser).
 4. **The quality slider is not comparable across formats.** At "quality 80", AVIF produces files 32% larger than JPG, but with a PSNR 4.9 dB higher.
 
 Full method, tables and discussion: [docs/report.md](docs/report.md).
@@ -125,8 +125,10 @@ Time to run the benchmark on 4 images (136 encodes), measured with the `workers`
 
 | Workers | 1 | 2 | 3 | 4 | 6 | 8 |
 |---|---|---|---|---|---|---|
-| Time | 80.6 s | 54.3 s | 42.7 s | 38.0 s | 35.0 s | 28.7 s |
-| Speed-up | 1.0× | 1.5× | 1.9× | 2.1× | 2.3× | 2.8× |
+| Time | 47.6 s | 33.7 s | 25.3 s | 21.2 s | 18.2 s | 16.7 s |
+| Speed-up | 1.0× | 1.4× | 1.9× | 2.2× | 2.6× | 2.8× |
+
+Background jobs measure only size, PSNR and SSIM, and skip the colour statistics they don't use; that alone cut the single-worker time from 80.6 s to 47.6 s. The idle worker pool is also kept between conversions instead of restarted, which shortens the background analysis after each settings change by about 20%.
 
 Scaling stops short of linear because only two of the CPU's cores are full-speed cores and the chip shares a 15 W power limit. The app uses up to four workers by default to keep memory use reasonable.
 
@@ -134,8 +136,8 @@ To repeat it: open `?view=benchmark&workers=1&images=4` and press "Run in this b
 
 ## Testing
 
-- **44 unit tests** (Vitest) for the metrics, BD-rate, MS-SSIM, YCbCr, the binary search, the benchmark summaries, CSV export and format detection.
-- **7 end-to-end tests** (Playwright) that drive the real app in Chromium: format switching (including rapid clicks), the analysis sections, the quality search, batch mode with zip download, the benchmark page and the Arabic layout.
+- **49 unit tests** (Vitest) for the metrics, BD-rate, MS-SSIM, YCbCr, the binary search, the benchmark summaries, CSV export, EXIF detection and format detection.
+- **8 end-to-end tests** (Playwright) that drive the real app in Chromium: format switching (including rapid clicks and the keyboard), the analysis sections, the quality search, batch mode with zip download, the benchmark page and the Arabic layout.
 - **GitHub Actions** runs lint, type checking, unit tests, the build and the end-to-end tests on every push, then deploys `main` to GitHub Pages.
 
 ## Run locally

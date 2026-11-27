@@ -104,7 +104,7 @@ File size and SSIM both increase with the quality setting, so the lowest quality
 - **Images:** the Kodak Lossless True Color Image Suite: 24 photographs of 768 × 512 pixels (some in portrait orientation), the standard test set of image-compression research.
 - **Encoders:** MozJPEG (progressive, optimised Huffman tables), libwebp (method 4), libavif (speed 6), all with balanced effort and 4:2:0 chroma, at quality 10, 20, 30, 40, 50, 60, 70, 80, 90, 95 and 100. PNG (OxiPNG, lossless) once per image as a reference.
 - **Measurements:** file size in bits per pixel, PSNR over RGB, SSIM on luma and encoding time: 816 encodes in total.
-- **Environment:** Chromium 155 on Linux, Intel Core i5-1235U, 4 parallel workers; the full run took 195 s.
+- **Environment:** Chromium 155 on Linux, Intel Core i5-1235U, 4 parallel workers; the full run took 139 s.
 
 The raw data (one row per encode) can be exported from the Benchmark page as CSV or JSON, and the run can be repeated with `npm run benchmark`.
 
@@ -124,18 +124,18 @@ Averages over the 24 images (a 768 × 512 image is 1,152 KB uncompressed):
 
 | Quality | Format | Average size | Bits per pixel | PSNR | SSIM | Encode time |
 |---|---|---|---|---|---|---|
-| 50 | JPG | 31.5 KB | 0.66 | 31.31 dB | 0.968 | 88 ms |
-| 50 | WebP | 34.6 KB | 0.72 | 33.24 dB | 0.970 | 80 ms |
-| 50 | AVIF | 32.3 KB | 0.67 | 34.26 dB | 0.975 | 1.01 s |
-| 80 | JPG | 60.5 KB | 1.26 | 34.67 dB | 0.990 | 137 ms |
-| 80 | WebP | 58.4 KB | 1.22 | 36.37 dB | 0.987 | 91 ms |
-| 80 | AVIF | 79.6 KB | 1.66 | 39.58 dB | 0.994 | 994 ms |
-| 90 | JPG | 91.9 KB | 1.91 | 37.28 dB | 0.996 | 170 ms |
-| 90 | WebP | 96.5 KB | 2.01 | 39.56 dB | 0.995 | 100 ms |
-| 90 | AVIF | 127.2 KB | 2.65 | 42.18 dB | 0.998 | 1.24 s |
-| – | PNG (lossless) | 600.9 KB | 12.52 | ∞ | 1.000 | 683 ms |
+| 50 | JPG | 31.5 KB | 0.66 | 31.31 dB | 0.968 | 86 ms |
+| 50 | WebP | 34.6 KB | 0.72 | 33.24 dB | 0.970 | 77 ms |
+| 50 | AVIF | 32.3 KB | 0.67 | 34.26 dB | 0.975 | 1.10 s |
+| 80 | JPG | 60.5 KB | 1.26 | 34.67 dB | 0.990 | 130 ms |
+| 80 | WebP | 58.4 KB | 1.22 | 36.37 dB | 0.987 | 83 ms |
+| 80 | AVIF | 79.6 KB | 1.66 | 39.58 dB | 0.994 | 1.10 s |
+| 90 | JPG | 91.9 KB | 1.91 | 37.28 dB | 0.996 | 168 ms |
+| 90 | WebP | 96.5 KB | 2.01 | 39.56 dB | 0.995 | 93 ms |
+| 90 | AVIF | 127.2 KB | 2.65 | 42.18 dB | 0.998 | 1.31 s |
+| – | PNG (lossless) | 600.9 KB | 12.52 | ∞ | 1.000 | 720 ms |
 
-Across all quality settings, mean encode times were 144 ms for JPG, 89 ms for WebP and 975 ms for AVIF.
+Across all quality settings, mean encode times were 146 ms for JPG, 83 ms for WebP and 1,061 ms for AVIF.
 
 ### 5.4 Image by image
 
@@ -151,14 +151,16 @@ Running the benchmark on four images (136 encodes) with different numbers of wor
 
 | Workers | 1 | 2 | 3 | 4 | 6 | 8 |
 |---|---|---|---|---|---|---|
-| Time | 80.6 s | 54.3 s | 42.7 s | 38.0 s | 35.0 s | 28.7 s |
-| Speed-up | 1.0× | 1.5× | 1.9× | 2.1× | 2.3× | 2.8× |
+| Time | 47.6 s | 33.7 s | 25.3 s | 21.2 s | 18.2 s | 16.7 s |
+| Speed-up | 1.0× | 1.4× | 1.9× | 2.2× | 2.6× | 2.8× |
 
 The speed-up is well below linear because the test laptop's processor has only two full-speed cores (with eight slower efficiency cores) and a 15 W power limit shared by all cores. A first version that waited for each image's slowest encode before starting the next image was replaced by one shared queue of all jobs; on this hardware that changed little, which shows the limit is the processor rather than scheduling.
 
+Profiling showed a larger cost elsewhere: every background measurement also computed the CIELAB colour statistics, about 180 ms per 768 × 512 image in a timing test (converting each changed pixel to Lab and sorting the differences for the 95th percentile), although only size, PSNR and SSIM were used. Measuring only those cut the single-worker time from 80.6 s to 47.6 s and the full benchmark from 195 s to 139 s, with identical results for all 816 measurements. Sorting the colour differences in a typed array also made the colour statistics of the main conversion about three times faster (183 ms to 63 ms).
+
 ## 6. Discussion
 
-**AVIF is the most efficient format for photographs.** It wins by both metrics and on almost every image, by 16% (SSIM) to 43% (PSNR) against JPG. The price is encoding time: on average about 7 times that of JPG and 11 times that of WebP at the same effort. For images encoded once and viewed many times, as on websites, that trade is usually worth it.
+**AVIF is the most efficient format for photographs.** It wins by both metrics and on almost every image, by 16% (SSIM) to 43% (PSNR) against JPG. The price is encoding time: on average about 7 times that of JPG and 13 times that of WebP at the same effort. For images encoded once and viewed many times, as on websites, that trade is usually worth it.
 
 **The metric changes the answer for WebP.** At equal PSNR WebP saves 26% over JPG; at equal SSIM it costs 4% more. PSNR rewards low average error, while SSIM rewards preserved local structure and texture. A likely explanation is that libwebp's lossy mode smooths fine texture, which keeps the average error low but lowers SSIM, while MozJPEG's default tuning preserves more of the local detail that SSIM measures. A comparison reporting only one metric would reach a confident but one-sided conclusion; reporting both, as the application does, shows where the formats really differ.
 
