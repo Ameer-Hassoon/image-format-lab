@@ -33,6 +33,18 @@ test('when formats are clicked quickly, the last click wins', async ({ page }) =
   await expect(convertedTag(page)).toContainText('JPG')
 })
 
+test('the format picker works with the keyboard', async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('radio', { name: 'WebP', exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'AVIF', exact: true })).toBeFocused()
+  await expect(page.getByRole('radio', { name: 'AVIF', exact: true })).toHaveAttribute('aria-checked', 'true')
+  await expect(downloadButton(page)).toHaveText('Download AVIF')
+  await expect(convertedTag(page)).toContainText('AVIF')
+  await page.keyboard.press('Home')
+  await expect(page.getByRole('radio', { name: 'JPG', exact: true })).toBeFocused()
+})
+
 test('the analysis sections and the format comparison fill in', async ({ page }) => {
   await openSample(page)
   await expect(page.locator('#quality')).toContainText('MS-SSIM')

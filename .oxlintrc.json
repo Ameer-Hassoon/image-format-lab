@@ -12,6 +12,7 @@
       {
         "allowConstantExport": true,
         "allowExportNames": [
+        "radioGroupKeys",
           "useI18n",
           "tpl",
           "cx"

@@ -1,10 +1,32 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { FORMATS, type FormatId } from '../lib/formats'
 import { pixelsToCanvas } from '../lib/imageio'
 import type { Pixels } from '../lib/metrics'
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(' ')
+}
+
+/**
+ * Keyboard support for a radio group (WAI-ARIA radio group pattern): the arrow
+ * keys move the selection and focus, mirrored for right-to-left layouts, and
+ * Home/End jump to the ends. Only the checked option is in the tab order.
+ */
+export function radioGroupKeys<T>(values: readonly T[], value: T, onChange: (v: T) => void) {
+  return (e: KeyboardEvent<HTMLElement>) => {
+    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl'
+    const n = values.length
+    const i = Math.max(0, values.indexOf(value))
+    const step: Record<string, number> = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: 1, ArrowUp: -1 }
+    let next: number
+    if (e.key in step) next = (i + step[e.key] + n) % n
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = n - 1
+    else return
+    e.preventDefault()
+    onChange(values[next])
+    e.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus()
+  }
 }
 
 export function Section({
@@ -50,7 +72,16 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md'
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg bg-raised p-1">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="inline-flex rounded-lg bg-raised p-1"
+      onKeyDown={radioGroupKeys(
+        options.map((o) => o.value),
+        value,
+        onChange,
+      )}
+    >
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -59,6 +90,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cx(
               'rounded-md font-medium transition-colors',

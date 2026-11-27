@@ -109,6 +109,8 @@ export const ar: Dict = {
     unreadable: 'تعذّر فك ترميز الملف. قد يكون تالفًا أو بنسخة غير مألوفة من صيغته.',
     convertFailed: 'فشل التحويل: {detail}',
     dismiss: 'إغلاق',
+    section: 'تعذّر عرض هذا الجزء من الصفحة. بقية النتائج ما زالت صحيحة.',
+    retry: 'حاول مجددًا',
   },
   compression: {
     lossy: 'مع فقدان',

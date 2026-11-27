@@ -108,6 +108,8 @@ export const en = {
     unreadable: "The file couldn't be decoded. It may be damaged or use an unusual variant of its format.",
     convertFailed: 'Conversion failed: {detail}',
     dismiss: 'Dismiss',
+    section: 'This part of the page could not be displayed. The rest of the results are still valid.',
+    retry: 'Try again',
   },
   compression: {
     lossy: 'Lossy',

@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo } from 'react'
 import { BatchView } from './batch/BatchView'
 import { useBatch } from './batch/useBatch'
 import { Dropzone, ReplaceButton } from './components/Dropzone'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Header } from './components/Header'
 import { SettingsPanel } from './components/SettingsPanel'
 import { SectionNav, SummaryStrip } from './components/Summary'
@@ -96,11 +97,15 @@ export default function App() {
         )}
 
         {view === 'benchmark' ? (
-          <Suspense fallback={<p className="py-20 text-muted">{t.bench.loading}</p>}>
-            <BenchmarkView />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<p className="py-20 text-muted">{t.bench.loading}</p>}>
+              <BenchmarkView />
+            </Suspense>
+          </ErrorBoundary>
         ) : inBatch ? (
-          <BatchView batch={batch} onBack={batch.clear} />
+          <ErrorBoundary>
+            <BatchView batch={batch} onBack={batch.clear} />
+          </ErrorBoundary>
         ) : !source ? (
           <div className="pb-20 pt-12 md:pt-20">
             <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
@@ -154,15 +159,29 @@ export default function App() {
                 <SummaryStrip source={source} conversion={conversion} />
                 <div className="mt-10">
                   <SectionNav />
-                  <SizeSection source={source} conversion={conversion} />
-                  <QualitySection conversion={conversion} />
-                  <ChangesSection conversion={conversion} />
-                  <ColorSection conversion={conversion} />
-                  <PropertiesSection source={source} conversion={conversion} />
-                  <FormatsSection source={source} compare={lab.compare} />
-                  <Suspense fallback={null}>
-                    <CurveSection curve={lab.curve} />
-                  </Suspense>
+                  <ErrorBoundary resetKey={conversion.id}>
+                    <SizeSection source={source} conversion={conversion} />
+                  </ErrorBoundary>
+                  <ErrorBoundary resetKey={conversion.id}>
+                    <QualitySection conversion={conversion} />
+                  </ErrorBoundary>
+                  <ErrorBoundary resetKey={conversion.id}>
+                    <ChangesSection conversion={conversion} />
+                  </ErrorBoundary>
+                  <ErrorBoundary resetKey={conversion.id}>
+                    <ColorSection conversion={conversion} />
+                  </ErrorBoundary>
+                  <ErrorBoundary resetKey={conversion.id}>
+                    <PropertiesSection source={source} conversion={conversion} />
+                  </ErrorBoundary>
+                  <ErrorBoundary resetKey={conversion.id}>
+                    <FormatsSection source={source} compare={lab.compare} />
+                  </ErrorBoundary>
+                  <ErrorBoundary resetKey={conversion.id}>
+                    <Suspense fallback={null}>
+                      <CurveSection curve={lab.curve} />
+                    </Suspense>
+                  </ErrorBoundary>
                   <LearnSection />
                 </div>
               </>

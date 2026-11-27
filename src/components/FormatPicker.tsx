@@ -1,5 +1,5 @@
 import { FORMAT_ORDER, FORMATS, type FormatId } from '../lib/formats'
-import { cx } from './ui'
+import { cx, radioGroupKeys } from './ui'
 
 /** The five output formats as a strip of colour swatches. */
 export function FormatPicker({
@@ -19,6 +19,7 @@ export function FormatPicker({
       style={{ gridTemplateColumns: `repeat(${formats.length}, minmax(0, 1fr))` }}
       role="radiogroup"
       aria-label={label}
+      onKeyDown={radioGroupKeys(formats, value, onChange)}
     >
       {formats.map((id) => {
         const active = id === value
@@ -29,6 +30,7 @@ export function FormatPicker({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(id)}
             className={cx(
               'ltr relative px-2 pb-2.5 pt-3.5 text-sm font-semibold transition-colors not-last:border-e not-last:border-line',
