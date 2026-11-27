@@ -20,7 +20,7 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
-export function Header({ onHome }: { onHome?: () => void }) {
+export function Header({ onHome, onBenchmark, benchmarkActive }: { onHome?: () => void; onBenchmark: () => void; benchmarkActive: boolean }) {
   const { t, lang, setLang } = useI18n()
   return (
     <header className="border-b border-line bg-panel">
@@ -38,7 +38,22 @@ export function Header({ onHome }: { onHome?: () => void }) {
         <LogoMark className="size-7" />
         <span>{t.header.brand}</span>
       </a>
-      <nav className="flex items-center gap-2 text-sm">
+      <nav className="flex items-center gap-1 text-sm sm:gap-2">
+        <a
+          href="?view=benchmark"
+          onClick={(e) => {
+            e.preventDefault()
+            onBenchmark()
+          }}
+          aria-current={benchmarkActive ? 'page' : undefined}
+          className={
+            benchmarkActive
+              ? 'rounded-md bg-text px-3 py-1.5 font-medium text-white'
+              : 'rounded-md px-3 py-1.5 text-muted underline-offset-4 hover:text-text hover:underline'
+          }
+        >
+          {t.bench.nav}
+        </a>
         <a
           href={REPO_URL}
           target="_blank"

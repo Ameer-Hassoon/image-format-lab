@@ -9,6 +9,7 @@ import { Viewer } from './components/Viewer'
 import { AUTHOR, REPO_URL } from './config'
 import { tpl, useI18n } from './i18n/i18n'
 import { useLab } from './lab/useLab'
+import { useView } from './lib/view'
 import { formatLabel } from './lib/formats'
 import { formatBytes } from './lib/format-numbers'
 import { hasTransparency } from './lib/metrics'
@@ -21,18 +22,21 @@ import { QualitySection } from './sections/QualitySection'
 import { SizeSection } from './sections/SizeSection'
 
 // The charting library is only needed far down the page, so load it separately.
+const BenchmarkView = lazy(() => import('./benchmark/BenchmarkView'))
 const CurveSection = lazy(() => import('./sections/CurveSection').then((m) => ({ default: m.CurveSection })))
 
 export default function App() {
   const { t, lang } = useI18n()
   const lab = useLab()
   const batch = useBatch()
+  const { view, go } = useView()
   const { source, conversion, load } = lab
   const inBatch = batch.items.length > 0
 
   /** One file opens the lab; several open batch mode. */
   const openFiles = useCallback(
     (files: File[]) => {
+      go('lab')
       if (files.length > 1) {
         lab.reset()
         batch.start(files)
@@ -41,7 +45,7 @@ export default function App() {
         void load(files[0])
       }
     },
-    [batch, lab, load],
+    [batch, go, lab, load],
   )
 
   // Paste an image from the clipboard anywhere on the page.
@@ -50,12 +54,12 @@ export default function App() {
       const file = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith('image/'))
       if (file) {
         e.preventDefault()
-        void load(new File([file], file.name || 'pasted-image.png', { type: file.type }))
+        openFiles([new File([file], file.name || 'pasted-image.png', { type: file.type })])
       }
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [load])
+  }, [openFiles])
 
   const sourceHasAlpha = useMemo(() => (source ? hasTransparency(source.pixels) : false), [source])
 
@@ -69,13 +73,16 @@ export default function App() {
     <div id="top" className="min-h-screen">
       <Header
         onHome={
-          source || inBatch
+          source || inBatch || view !== 'lab'
             ? () => {
                 lab.reset()
                 batch.clear()
+                go('lab')
               }
             : undefined
         }
+        onBenchmark={() => go('benchmark')}
+        benchmarkActive={view === 'benchmark'}
       />
 
       <main className="mx-auto max-w-[1240px] px-4 md:px-8">
@@ -88,7 +95,11 @@ export default function App() {
           </div>
         )}
 
-        {inBatch ? (
+        {view === 'benchmark' ? (
+          <Suspense fallback={<p className="py-20 text-muted">{t.bench.loading}</p>}>
+            <BenchmarkView />
+          </Suspense>
+        ) : inBatch ? (
           <BatchView batch={batch} onBack={batch.clear} />
         ) : !source ? (
           <div className="pb-20 pt-12 md:pt-20">
