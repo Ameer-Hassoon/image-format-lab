@@ -1,3 +1,4 @@
+/* oxlint-disable react/jsx-key -- each row is a fixed tuple of table cells, not a rendered list */
 import type { ReactNode } from 'react'
 import { FormatName, Section } from '../components/ui'
 import { tpl, useI18n } from '../i18n/i18n'

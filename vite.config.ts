@@ -8,6 +8,8 @@ import { defineConfig } from 'vite'
 const wasmCodecs = ['@jsquash/avif', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/oxipng']
 
 export default defineConfig({
+  // GitHub Pages serves the site from /<repo>/, set through BASE_PATH in the deploy workflow.
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
     exclude: wasmCodecs,
@@ -22,5 +24,6 @@ export default defineConfig({
   preview: { host: '127.0.0.1' },
   test: {
     environment: 'node',
+    include: ['src/**/*.test.ts'],
   },
 })

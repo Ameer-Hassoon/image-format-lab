@@ -119,8 +119,9 @@ function PixelInspector({ conversion }: { conversion: Conversion }) {
   const origin = useMemo(() => ({ x: region.x, y: region.y }), [region.x, region.y])
 
   // Amplified difference for just the inspected region.
+  const { x: rx, y: ry, size: rs } = region
   const diffCanvas = useMemo(() => {
-    const { x, y, size } = region
+    const [x, y, size] = [rx, ry, rs]
     const d = new Uint8ClampedArray(size * size * 4)
     for (let yy = 0; yy < size; yy++) {
       for (let xx = 0; xx < size; xx++) {
@@ -139,7 +140,7 @@ function PixelInspector({ conversion }: { conversion: Conversion }) {
       }
     }
     return toCanvas({ data: d, width: size, height: size })
-  }, [region.x, region.y, region.size, ref, out])
+  }, [rx, ry, rs, ref, out])
 
   const diffRegion = useMemo(() => ({ x: 0, y: 0, size: region.size }), [region.size])
 
