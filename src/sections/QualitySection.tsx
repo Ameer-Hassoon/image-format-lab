@@ -39,6 +39,7 @@ export function QualitySection({ conversion }: { conversion: Conversion }) {
   const rows: [string, string, string][] = [
     [t.quality.psnr, formatDb(e.psnr), t.quality.psnrHint],
     [t.quality.ssim, fmt.three(a.ssim), t.quality.ssimHint],
+    ...(a.msSsim !== undefined ? [[t.quality.msssim, fmt.three(a.msSsim), t.quality.msssimHint] as [string, string, string]] : []),
     [t.quality.mse, fmt.two(e.mse), t.quality.mseHint],
     [t.quality.maxError, `${e.maxError} / 255`, t.quality.maxErrorHint],
     [t.quality.changed, formatPercent(e.changedRatio), t.quality.changedHint],

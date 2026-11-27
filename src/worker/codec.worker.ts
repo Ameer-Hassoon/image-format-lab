@@ -21,6 +21,7 @@ import {
   flatten,
   hasTransparency,
   histogram,
+  msSsim,
   ssim,
   ssimMapImage,
   uniqueColors,
@@ -110,7 +111,13 @@ async function encode(px: Pixels, p: EncodeParams): Promise<EncodeResult> {
     case 'jpg': {
       // JPEG has no alpha channel, so composite onto the chosen background first.
       const flat = flatten(px, p.background)
-      bytes = await encodeJpeg(toImageData(flat), { quality: p.quality, progressive: true, optimize_coding: true })
+      bytes = await encodeJpeg(toImageData(flat), {
+        quality: p.quality,
+        progressive: true,
+        optimize_coding: true,
+        auto_subsample: false,
+        chroma_subsample: p.chroma === '444' ? 1 : 2,
+      })
       break
     }
     case 'png':
@@ -129,7 +136,7 @@ async function encode(px: Pixels, p: EncodeParams): Promise<EncodeResult> {
         toImageData(px),
         p.lossless
           ? { lossless: true, speed: EFFORT.avifSpeed[p.effort] }
-          : { quality: p.quality, speed: EFFORT.avifSpeed[p.effort] },
+          : { quality: p.quality, speed: EFFORT.avifSpeed[p.effort], subsample: p.chroma === '444' ? 3 : 1 },
       )
       break
     case 'svg': {
@@ -188,6 +195,7 @@ function analyze(ref: Pixels, out: Pixels, bg: Rgb, visuals: boolean): AnalysisR
   }
   const transfers: ArrayBuffer[] = []
   if (visuals) {
+    result.msSsim = msSsim(a, b).value
     result.diffMap = differenceMap(a, b)
     result.ssimMap = ssimMapImage(s)
     transfers.push(result.diffMap.data.buffer as ArrayBuffer, result.ssimMap.data.buffer as ArrayBuffer)

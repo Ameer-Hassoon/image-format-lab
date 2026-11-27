@@ -94,14 +94,10 @@ export function FormatsSection({ source, compare }: { source: SourceImage; compa
                     <FormatName format={f} />
                   </th>
                   <td colSpan={6} className="px-5 py-3">
-                    {compare.current === f ? (
-                      <span className="inline-flex items-center gap-2">
-                        <Spinner />
-                        {tpl(t.formats.running, { format: FORMATS[f].label })}
-                      </span>
-                    ) : (
-                      '…'
-                    )}
+                    <span className="inline-flex items-center gap-2">
+                      <Spinner />
+                      {tpl(t.formats.running, { format: FORMATS[f].label })}
+                    </span>
                   </td>
                 </tr>
               ))}

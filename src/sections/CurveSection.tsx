@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts'
 import { FormatName, Section, Spinner } from '../components/ui'
 import { tpl, useI18n } from '../i18n/i18n'
+import { bdRate, ssimToDb } from '../lib/bd'
 import { FORMATS, type FormatId } from '../lib/formats'
 import { fmt, formatBytes } from '../lib/format-numbers'
 import { CURVE_FORMATS, CURVE_QUALITIES, type CurvePoint } from '../lib/pipeline'
@@ -37,6 +38,66 @@ function Tip({ active, payload }: TipProps) {
         <dt>{t.formats.size}</dt>
         <dd className="text-end text-text">{formatBytes(p.bytes)}</dd>
       </dl>
+    </div>
+  )
+}
+
+const BD_PAIRS: [FormatId, FormatId][] = [
+  ['webp', 'jpg'],
+  ['avif', 'jpg'],
+  ['avif', 'webp'],
+]
+
+function BdValue({ v }: { v: number | null }) {
+  const { t } = useI18n()
+  if (v === null) return <span className="text-faint">{t.curve.bdNa}</span>
+  const pct = `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt.one(Math.abs(v) * 100)}%`
+  return <span className={v < 0 ? 'text-great' : v > 0 ? 'text-bad' : ''}>{pct}</span>
+}
+
+/** BD-rate for each pair of lossy formats, from the measured curve points. */
+function BdTable({ points, done }: { points: CurvePoint[]; done: boolean }) {
+  const { t } = useI18n()
+  const of = (f: FormatId, q: (p: CurvePoint) => number) =>
+    points.filter((p) => p.format === f).map((p) => ({ rate: p.bpp, quality: q(p) }))
+  return (
+    <div className="mt-8">
+      <h3 className="font-display text-xl font-semibold">{t.curve.bdTitle}</h3>
+      <p className="mt-1 max-w-3xl text-sm text-muted">{t.curve.bdIntro}</p>
+      {done ? (
+        <div className="mt-4 overflow-x-auto rounded-xl bg-panel ring-1 ring-line">
+          <table className="w-full min-w-[26rem] text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs text-faint">
+                <th scope="col" className="px-5 py-3 text-start font-medium" />
+                <th scope="col" className="px-5 py-3 text-end font-medium">{t.curve.bdPsnr}</th>
+                <th scope="col" className="px-5 py-3 text-end font-medium">{t.curve.bdSsim}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {BD_PAIRS.map(([test, ref]) => {
+                const psnr = bdRate(of(ref, (p) => p.psnr), of(test, (p) => p.psnr))
+                const ssim = bdRate(of(ref, (p) => ssimToDb(p.ssim)), of(test, (p) => ssimToDb(p.ssim)))
+                return (
+                  <tr key={test + ref} className="border-b border-line/60 last:border-0">
+                    <th scope="row" className="px-5 py-3 text-start font-medium">
+                      <span className="ltr">{tpl(t.curve.bdPair, { test: FORMATS[test].label, ref: FORMATS[ref].label })}</span>
+                    </th>
+                    <td className="num ltr px-5 py-3 text-end font-semibold">
+                      <BdValue v={psnr?.rate ?? null} />
+                    </td>
+                    <td className="num ltr px-5 py-3 text-end font-semibold">
+                      <BdValue v={ssim?.rate ?? null} />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-faint">{t.curve.bdPending}</p>
+      )}
     </div>
   )
 }
@@ -171,6 +232,7 @@ export function CurveSection({ curve }: { curve: CurveState }) {
       {curve.size && (
         <p className="mt-3 text-xs text-faint">{tpl(t.curve.note, { w: curve.size.width, h: curve.size.height })}</p>
       )}
+      <BdTable points={curve.points} done={curve.status === 'done'} />
     </Section>
   )
 }

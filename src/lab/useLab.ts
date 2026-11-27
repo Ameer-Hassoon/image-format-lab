@@ -4,17 +4,21 @@ import { ImageLoadError } from '../lib/imageio'
 import {
   compareAllFormats,
   convert,
+  findQuality,
   loadSource,
   qualityCurve,
   svgSkipReason,
   type CompareRow,
   type Conversion,
   type CurvePoint,
+  type SearchStep,
+  type SearchTarget,
   type SourceImage,
   type SvgSkipReason,
 } from '../lib/pipeline'
 import type { ConvertSettings } from '../lib/types'
 import { spawnCodec, type Codec } from '../worker/client'
+import { CodecPool } from '../worker/pool'
 
 export type LabError =
   | { kind: 'unsupported' | 'tooLarge' | 'unreadable' }
@@ -25,11 +29,17 @@ export type TaskStatus = 'idle' | 'running' | 'done' | 'error'
 export interface CompareState {
   status: TaskStatus
   rows: CompareRow[]
-  current: FormatId | null
   svgSkipped: SvgSkipReason
   quality: number
   /** Unique colours in the reference, shown when SVG is skipped. */
   colors: number
+}
+
+export interface SearchState {
+  status: TaskStatus
+  target: SearchTarget | null
+  steps: SearchStep[]
+  quality: number | null
 }
 
 export interface CurveState {
@@ -43,6 +53,7 @@ const DEFAULT_SETTINGS: ConvertSettings = {
   quality: 75,
   lossless: false,
   effort: 'balanced',
+  chroma: '420',
   width: 0,
   height: 0,
   keepAspect: true,
@@ -64,7 +75,8 @@ function defaultTarget(f: SourceFormat): FormatId {
   }
 }
 
-const IDLE_COMPARE: CompareState = { status: 'idle', rows: [], current: null, svgSkipped: null, quality: 0, colors: 0 }
+const IDLE_COMPARE: CompareState = { status: 'idle', rows: [], svgSkipped: null, quality: 0, colors: 0 }
+const IDLE_SEARCH: SearchState = { status: 'idle', target: null, steps: [], quality: null }
 const IDLE_CURVE: CurveState = { status: 'idle', points: [], size: null }
 
 export function settingsChanged(a: ConvertSettings, b: ConvertSettings): boolean {
@@ -73,7 +85,8 @@ export function settingsChanged(a: ConvertSettings, b: ConvertSettings): boolean
 
 export function useLab() {
   const mainCodec = useRef<Codec | null>(null)
-  const bgCodec = useRef<Codec | null>(null)
+  const bgPool = useRef<CodecPool | null>(null)
+  const searchCodec = useRef<Codec | null>(null)
   /** Increments on every new job so late results from cancelled work are dropped. */
   const jobId = useRef(0)
   /** True while the main worker is busy with a conversion. */
@@ -89,6 +102,7 @@ export function useLab() {
   const [converting, setConverting] = useState(false)
   const [compare, setCompare] = useState<CompareState>(IDLE_COMPARE)
   const [curve, setCurve] = useState<CurveState>(IDLE_CURVE)
+  const [search, setSearch] = useState<SearchState>(IDLE_SEARCH)
 
   const codec = useCallback(() => {
     if (!mainCodec.current) mainCodec.current = spawnCodec()
@@ -96,8 +110,13 @@ export function useLab() {
   }, [])
 
   const stopBackground = useCallback(() => {
-    bgCodec.current?.dispose()
-    bgCodec.current = null
+    bgPool.current?.dispose()
+    bgPool.current = null
+  }, [])
+
+  const stopSearch = useCallback(() => {
+    searchCodec.current?.dispose()
+    searchCodec.current = null
   }, [])
 
   /** Cancels whatever the main worker is doing by replacing it. */
@@ -110,7 +129,8 @@ export function useLab() {
     () => () => {
       clearTimeout(autoTimer.current)
       mainCodec.current?.dispose()
-      bgCodec.current?.dispose()
+      bgPool.current?.dispose()
+      searchCodec.current?.dispose()
     },
     [],
   )
@@ -118,34 +138,33 @@ export function useLab() {
   const startBackground = useCallback(
     async (conv: Conversion, src: SourceImage, job: number) => {
       stopBackground()
-      const bg = spawnCodec()
-      bgCodec.current = bg
-      const alive = () => jobId.current === job && bgCodec.current === bg
+      const pool = new CodecPool()
+      bgPool.current = pool
+      const alive = () => jobId.current === job && bgPool.current === pool
       const skip = svgSkipReason(conv.analysis.refInfo.uniqueColors, src.format)
       setCompare({
         status: 'running',
         rows: [],
-        current: 'jpg',
         svgSkipped: skip,
         quality: conv.settings.quality,
         colors: conv.analysis.refInfo.uniqueColors,
       })
       setCurve(IDLE_CURVE)
+      const order: FormatId[] = ['jpg', 'png', 'webp', 'avif', 'svg']
       try {
         const rows: CompareRow[] = []
-        await compareAllFormats(conv.ref, conv.settings, bg, skip === null, (row) => {
+        await compareAllFormats(conv.ref, conv.settings, pool, skip === null, (row) => {
           if (!alive()) return
           rows.push(row)
-          const order: FormatId[] = ['jpg', 'png', 'webp', 'avif', 'svg']
-          const next = order[order.indexOf(row.format) + 1] ?? null
-          setCompare((c) => ({ ...c, rows: [...rows], current: next === 'svg' && skip ? null : next }))
+          rows.sort((x, y) => order.indexOf(x.format) - order.indexOf(y.format))
+          setCompare((c) => ({ ...c, rows: [...rows] }))
         })
         if (!alive()) return
-        setCompare((c) => ({ ...c, status: 'done', current: null }))
+        setCompare((c) => ({ ...c, status: 'done' }))
 
         setCurve({ status: 'running', points: [], size: null })
         const points: CurvePoint[] = []
-        const size = await qualityCurve(conv.ref, conv.settings, bg, (p) => {
+        const size = await qualityCurve(conv.ref, conv.settings, pool, (p) => {
           if (!alive()) return
           points.push(p)
           setCurve((c) => ({ ...c, points: [...points] }))
@@ -155,12 +174,12 @@ export function useLab() {
       } catch (err) {
         if (!alive()) return
         console.error(err)
-        setCompare((c) => (c.status === 'running' ? { ...c, status: 'error', current: null } : c))
+        setCompare((c) => (c.status === 'running' ? { ...c, status: 'error' } : c))
         setCurve((c) => ({ ...c, status: 'error' }))
       } finally {
-        if (bgCodec.current === bg) {
-          bg.dispose()
-          bgCodec.current = null
+        if (bgPool.current === pool) {
+          pool.dispose()
+          bgPool.current = null
         }
       }
     },
@@ -172,6 +191,8 @@ export function useLab() {
       const job = ++jobId.current
       clearTimeout(autoTimer.current)
       stopBackground()
+      stopSearch()
+      setSearch(IDLE_SEARCH)
       // A newer request wins: stop the old encode instead of queueing behind it.
       if (inFlight.current) resetMain()
       inFlight.current = true
@@ -198,7 +219,7 @@ export function useLab() {
         setError({ kind: 'convertFailed', detail: err instanceof Error ? err.message : String(err) })
       }
     },
-    [codec, resetMain, startBackground, stopBackground],
+    [codec, resetMain, startBackground, stopBackground, stopSearch],
   )
 
   const load = useCallback(
@@ -270,6 +291,8 @@ export function useLab() {
     clearTimeout(autoTimer.current)
     inFlight.current = false
     stopBackground()
+    stopSearch()
+    setSearch(IDLE_SEARCH)
     resetMain()
     setSource((old) => {
       if (old) URL.revokeObjectURL(old.url)
@@ -283,7 +306,43 @@ export function useLab() {
     setCompare(IDLE_COMPARE)
     setCurve(IDLE_CURVE)
     setError(null)
-  }, [resetMain, stopBackground])
+  }, [resetMain, stopBackground, stopSearch])
+
+  /**
+   * Find the quality setting that meets a target, then convert at that
+   * quality so the whole page shows the result.
+   */
+  const runSearch = useCallback(
+    async (target: SearchTarget) => {
+      if (!conversion || !source) return
+      stopSearch()
+      const c = spawnCodec()
+      searchCodec.current = c
+      const alive = () => searchCodec.current === c
+      const base = { ...settings, lossless: false }
+      setSearch({ status: 'running', target, steps: [], quality: null })
+      try {
+        const r = await findQuality(conversion.ref, base, c, target, (step) => {
+          if (alive()) setSearch((st) => ({ ...st, steps: [...st.steps, step] }))
+        })
+        if (!alive()) return
+        searchCodec.current = null
+        c.dispose()
+        if (r.quality !== null) {
+          const next = { ...base, quality: r.quality }
+          setSettings(next)
+          // runConversion clears the search state, so restore it afterwards.
+          await runConversion(source, next)
+        }
+        setSearch({ status: 'done', target, steps: r.steps, quality: r.quality })
+      } catch (err) {
+        if (!alive()) return
+        console.error(err)
+        setSearch((st) => ({ ...st, status: 'error' }))
+      }
+    },
+    [conversion, runConversion, settings, source, stopSearch],
+  )
 
   return {
     source,
@@ -296,6 +355,8 @@ export function useLab() {
     converting,
     compare,
     curve,
+    search,
+    runSearch,
     load,
     convertNow,
     reset,

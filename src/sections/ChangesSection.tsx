@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { PixelCanvas, Section, Segmented } from '../components/ui'
 import { tpl, useI18n } from '../i18n/i18n'
-import { errorToHeat, rampColor, type Pixels } from '../lib/metrics'
+import { channelImage, errorToHeat, rampColor, type Channel, type Pixels } from '../lib/metrics'
 import type { Conversion } from '../lib/pipeline'
 
 const REGION = 32
 const ZOOM = 8
+/** Contrast boost for the Cb and Cr views. */
+const CHROMA_GAIN = 3
 
 function toCanvas(px: Pixels): HTMLCanvasElement {
   const c = document.createElement('canvas')
@@ -40,7 +42,48 @@ function clampRegion(cx: number, cy: number, w: number, h: number) {
   }
 }
 
-function Zoomed({ source, region, label }: { source: HTMLCanvasElement; region: { x: number; y: number; size: number }; label: string }) {
+type Region = { x: number; y: number; size: number }
+
+/** Grid lines where JPEG's 8×8 blocks start (blocks are aligned to the image's top-left corner). */
+function drawBlockGrid(ctx: CanvasRenderingContext2D, origin: { x: number; y: number }, size: number) {
+  ctx.save()
+  ctx.lineWidth = 1
+  for (const [stroke, offset] of [
+    ['rgba(0,0,0,0.55)', 1],
+    ['rgba(255,255,255,0.9)', 0],
+  ] as const) {
+    ctx.strokeStyle = stroke
+    ctx.beginPath()
+    for (let i = 0; i <= size; i++) {
+      if ((origin.x + i) % 8 === 0) {
+        const px = i * ZOOM + 0.5 + offset
+        ctx.moveTo(px, 0)
+        ctx.lineTo(px, size * ZOOM)
+      }
+      if ((origin.y + i) % 8 === 0) {
+        const py = i * ZOOM + 0.5 + offset
+        ctx.moveTo(0, py)
+        ctx.lineTo(size * ZOOM, py)
+      }
+    }
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function Zoomed({
+  source,
+  region,
+  label,
+  grid,
+  origin,
+}: {
+  source: HTMLCanvasElement
+  region: Region
+  label: string
+  grid: boolean
+  origin: { x: number; y: number }
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current
@@ -51,7 +94,8 @@ function Zoomed({ source, region, label }: { source: HTMLCanvasElement; region: 
     ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, c.width, c.height)
     ctx.drawImage(source, region.x, region.y, region.size, region.size, 0, 0, c.width, c.height)
-  }, [source, region])
+    if (grid) drawBlockGrid(ctx, origin, region.size)
+  }, [source, region, grid, origin])
   return (
     <figure className="flex flex-col gap-2">
       <canvas ref={ref} className="pixelated checker aspect-square w-full rounded-md ring-1 ring-line" role="img" aria-label={label} />
@@ -63,12 +107,16 @@ function Zoomed({ source, region, label }: { source: HTMLCanvasElement; region: 
 function PixelInspector({ conversion }: { conversion: Conversion }) {
   const { t } = useI18n()
   const { ref, out } = conversion
+  const [channel, setChannel] = useState<Channel>('rgb')
+  const [grid, setGrid] = useState(conversion.format === 'jpg')
   const refCanvas = useMemo(() => toCanvas(ref), [ref])
-  const outCanvas = useMemo(() => toCanvas(out), [out])
+  const refView = useMemo(() => (channel === 'rgb' ? refCanvas : toCanvas(channelImage(ref, channel, CHROMA_GAIN))), [ref, refCanvas, channel])
+  const outView = useMemo(() => (channel === 'rgb' ? toCanvas(out) : toCanvas(channelImage(out, channel, CHROMA_GAIN))), [out, channel])
   const [center, setCenter] = useState(() =>
     conversion.analysis.diffMap ? worstSpot(conversion.analysis.diffMap, ref.width, ref.height) : { x: ref.width / 2, y: ref.height / 2 },
   )
   const region = clampRegion(center.x, center.y, ref.width, ref.height)
+  const origin = useMemo(() => ({ x: region.x, y: region.y }), [region.x, region.y])
 
   // Amplified difference for just the inspected region.
   const diffCanvas = useMemo(() => {
@@ -93,6 +141,8 @@ function PixelInspector({ conversion }: { conversion: Conversion }) {
     return toCanvas({ data: d, width: size, height: size })
   }, [region.x, region.y, region.size, ref, out])
 
+  const diffRegion = useMemo(() => ({ x: 0, y: 0, size: region.size }), [region.size])
+
   const thumb = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = thumb.current
@@ -116,6 +166,27 @@ function PixelInspector({ conversion }: { conversion: Conversion }) {
     <div className="mt-12">
       <h3 className="text-lg font-semibold">{t.changes.inspector}</h3>
       <p className="mt-1 text-sm text-muted">{t.changes.inspectorHint}</p>
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Segmented<Channel>
+          label={t.changes.channel}
+          size="sm"
+          value={channel}
+          onChange={setChannel}
+          options={[
+            { value: 'rgb', label: t.changes.channelRgb },
+            { value: 'y', label: <span className="ltr">{t.changes.channelY}</span> },
+            { value: 'cb', label: <span className="ltr">{t.changes.channelCb}</span> },
+            { value: 'cr', label: <span className="ltr">{t.changes.channelCr}</span> },
+          ]}
+        />
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} className="size-4 accent-text" />
+          {t.changes.grid}
+        </label>
+      </div>
+      <p className="mt-2 max-w-3xl text-xs text-faint">
+        {channel === 'rgb' ? t.changes.gridHint : t.changes.channelHint}
+      </p>
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" dir="ltr">
         <div>
           <canvas ref={thumb} onClick={onPick} className="checker w-full cursor-crosshair rounded-md ring-1 ring-line" />
@@ -124,9 +195,9 @@ function PixelInspector({ conversion }: { conversion: Conversion }) {
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Zoomed source={refCanvas} region={region} label={t.changes.original} />
-          <Zoomed source={outCanvas} region={region} label={t.changes.converted} />
-          <Zoomed source={diffCanvas} region={{ x: 0, y: 0, size: region.size }} label={t.changes.difference} />
+          <Zoomed source={refView} region={region} origin={origin} grid={grid} label={t.changes.original} />
+          <Zoomed source={outView} region={region} origin={origin} grid={grid} label={t.changes.converted} />
+          <Zoomed source={diffCanvas} region={diffRegion} origin={origin} grid={grid} label={t.changes.difference} />
         </div>
       </div>
     </div>

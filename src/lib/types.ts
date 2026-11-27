@@ -3,6 +3,8 @@ import type { ColorStats, ErrorStats, Histogram, Pixels, Rgb } from './metrics'
 
 export type Effort = 'fast' | 'balanced' | 'max'
 export type SvgDetail = 'low' | 'medium' | 'high'
+/** Chroma subsampling: colour stored at half resolution (4:2:0) or full resolution (4:4:4). */
+export type Chroma = '420' | '444'
 
 /** Everything the user can change before converting. */
 export interface ConvertSettings {
@@ -12,6 +14,8 @@ export interface ConvertSettings {
   /** WebP and AVIF only. PNG is always lossless, JPG never is. */
   lossless: boolean
   effort: Effort
+  /** JPG and AVIF. WebP's lossy mode is always 4:2:0. */
+  chroma: Chroma
   width: number
   height: number
   keepAspect: boolean
@@ -28,6 +32,7 @@ export interface EncodeParams {
   quality: number
   lossless: boolean
   effort: Effort
+  chroma: Chroma
   background: Rgb
   svgColors: number
   svgDetail: SvgDetail
@@ -49,6 +54,8 @@ export interface AnalysisResult {
   error: ErrorStats
   ssim: number
   ssimDownsample: number
+  /** Multi-scale SSIM, computed for the main conversion only. */
+  msSsim?: number
   color: ColorStats
   histRef: Histogram
   histOut: Histogram

@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { useI18n, tpl } from '../i18n/i18n'
 import { downloadBlob, MAX_SIDE } from '../lib/imageio'
 import { FORMAT_ORDER, FORMATS, outputFileName, type FormatId } from '../lib/formats'
-import type { Conversion, SourceImage } from '../lib/pipeline'
-import type { ConvertSettings, Effort, SvgDetail } from '../lib/types'
+import type { Conversion, SearchTarget, SourceImage } from '../lib/pipeline'
+import type { SearchState } from '../lab/useLab'
+import { SearchPanel } from './SearchPanel'
+import type { Chroma, ConvertSettings, Effort, SvgDetail } from '../lib/types'
 import { cx, Notice, Segmented, Spinner, Switch } from './ui'
 
 interface Props {
@@ -14,6 +16,8 @@ interface Props {
   converting: boolean
   conversion: Conversion | null
   sourceHasAlpha: boolean
+  search: SearchState
+  onSearch: (t: SearchTarget) => void
 }
 
 function Field({ label, htmlFor, children, hint }: { label: string; htmlFor?: string; children: ReactNode; hint?: string }) {
@@ -30,7 +34,7 @@ function Field({ label, htmlFor, children, hint }: { label: string; htmlFor?: st
 
 const clampSide = (n: number) => Math.min(MAX_SIDE, Math.max(1, Math.round(n) || 1))
 
-export function SettingsPanel({ source, settings: s, onChange, onConvert, converting, conversion, sourceHasAlpha }: Props) {
+export function SettingsPanel({ source, settings: s, onChange, onConvert, converting, conversion, sourceHasAlpha, search, onSearch }: Props) {
   const { t } = useI18n()
   const f = FORMATS[s.format]
   const set = (patch: Partial<ConvertSettings>) => onChange({ ...s, ...patch })
@@ -107,6 +111,25 @@ export function SettingsPanel({ source, settings: s, onChange, onConvert, conver
             </output>
           </div>
         </Field>
+      )}
+
+      {showQuality && (s.format === 'jpg' || s.format === 'avif') && (
+        <Field label={t.settings.chroma} hint={t.settings.chromaHint}>
+          <Segmented<Chroma>
+            label={t.settings.chroma}
+            value={s.chroma}
+            onChange={(v) => set({ chroma: v })}
+            options={[
+              { value: '420', label: <span className="num">{t.settings.chroma420}</span> },
+              { value: '444', label: <span className="num">{t.settings.chroma444}</span> },
+            ]}
+          />
+        </Field>
+      )}
+      {showQuality && s.format === 'webp' && <Notice>{t.settings.chromaWebp}</Notice>}
+
+      {showQuality && s.format !== 'svg' && (
+        <SearchPanel key={source.url} conversion={conversion} search={search} onSearch={onSearch} disabled={converting} />
       )}
 
       {s.format === 'png' && <Notice>{t.settings.pngNote}</Notice>}

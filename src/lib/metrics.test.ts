@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { compressionRatio, efficiencyScore, recommend, savedFraction, verdict } from './analysis'
 import { sniffFormat } from './formats'
 import {
+  channelImage,
   colorStats,
   differenceMap,
   errorStats,
   flatten,
   hasTransparency,
   histogram,
+  msSsim,
   psnrFromMse,
   rgbToLab,
   ssim,
@@ -245,5 +247,46 @@ describe('format sniffing', () => {
     expect(sniffFormat(bytes(0, 0, 0, 0x1c, 'ftypavif'))).toBe('avif')
     expect(sniffFormat(bytes('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>'))).toBe('svg')
     expect(sniffFormat(bytes('hello'))).toBeNull()
+  })
+})
+
+describe('MS-SSIM', () => {
+  it('is 1 for identical images and uses all five scales when large enough', () => {
+    const a = scene(256, 256)
+    const r = msSsim(a, a)
+    expect(r.value).toBeCloseTo(1, 6)
+    expect(r.scales).toBe(5)
+  })
+
+  it('drops as noise increases', () => {
+    const a = scene(256, 256)
+    const s1 = msSsim(a, addNoise(a, 8)).value
+    const s2 = msSsim(a, addNoise(a, 40)).value
+    expect(s1).toBeLessThan(1)
+    expect(s2).toBeLessThan(s1)
+  })
+
+  it('uses fewer scales for small images', () => {
+    const a = scene(48, 48)
+    expect(msSsim(a, a).scales).toBe(3)
+    expect(msSsim(a, a).value).toBeCloseTo(1, 6)
+  })
+})
+
+describe('YCbCr channels', () => {
+  it('matches the JFIF formulas for pure colours', () => {
+    const px = make(3, 1, (x) => (x === 0 ? [255, 255, 255] : x === 1 ? [255, 0, 0] : [0, 0, 255]))
+    const y = channelImage(px, 'y').data
+    const cb = channelImage(px, 'cb').data
+    const cr = channelImage(px, 'cr').data
+    // White: full brightness, no colour (both chroma channels at the 128 midpoint).
+    expect(y[0]).toBe(255)
+    expect(cb[0]).toBe(128)
+    expect(cr[0]).toBe(128)
+    // Red pushes Cr up; blue pushes Cb up.
+    expect(cr[4]).toBe(255)
+    expect(y[4]).toBe(76)
+    expect(cb[8]).toBe(255)
+    expect(y[8]).toBe(29)
   })
 })

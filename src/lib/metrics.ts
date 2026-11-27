@@ -11,7 +11,11 @@
  *   IEEE Trans. Image Processing, 13(4), 2004.
  *   Uses an 11x11 Gaussian window (sigma = 1.5), K1 = 0.01, K2 = 0.03, and the
  *   automatic downsampling step from the authors' reference implementation.
+ * - MS-SSIM: Z. Wang, E. P. Simoncelli, A. C. Bovik, "Multiscale structural
+ *   similarity for image quality assessment", Asilomar Conference on Signals,
+ *   Systems and Computers, 2003. Five scales with the published weights.
  * - Delta E: CIE 1976 colour difference in CIELAB (D65 white point).
+ * - YCbCr: ITU-T T.871 (JFIF), the full-range conversion JPEG uses.
  */
 
 export interface Pixels {
@@ -314,6 +318,109 @@ export function ssim(a: Pixels, b: Pixels): SsimResult {
     mapHeight: h - WINDOW + 1,
     downsample: f,
   }
+}
+
+// ---------------------------------------------------------------------------
+// MS-SSIM (multi-scale SSIM)
+// ---------------------------------------------------------------------------
+
+/** Scale weights from Wang et al. 2003, finest scale first. */
+export const MS_SSIM_WEIGHTS = [0.0448, 0.2856, 0.3001, 0.2363, 0.1333]
+
+/** Mean luminance term l and contrast-structure term cs over all window positions. */
+function ssimTerms(x: Float32Array, y: Float32Array, w: number, h: number): { l: number; cs: number } {
+  const n = w * h
+  const xx = new Float32Array(n)
+  const yy = new Float32Array(n)
+  const xy = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    xx[i] = x[i] * x[i]
+    yy[i] = y[i] * y[i]
+    xy[i] = x[i] * y[i]
+  }
+  const mu1 = filterValid(x, w, h)
+  const mu2 = filterValid(y, w, h)
+  const s11 = filterValid(xx, w, h)
+  const s22 = filterValid(yy, w, h)
+  const s12 = filterValid(xy, w, h)
+  let l = 0
+  let cs = 0
+  const m = mu1.length
+  for (let i = 0; i < m; i++) {
+    const m1 = mu1[i]
+    const m2 = mu2[i]
+    const v1 = s11[i] - m1 * m1
+    const v2 = s22[i] - m2 * m2
+    const c12 = s12[i] - m1 * m2
+    l += (2 * m1 * m2 + C1) / (m1 * m1 + m2 * m2 + C1)
+    cs += (2 * c12 + C2) / (v1 + v2 + C2)
+  }
+  return { l: l / m, cs: cs / m }
+}
+
+/**
+ * Multi-scale SSIM. The image is compared at five scales, halving the size
+ * each time; coarse scales capture overall structure, fine scales detail.
+ * Small images use fewer scales, with the remaining weights renormalised.
+ */
+export function msSsim(a: Pixels, b: Pixels): { value: number; scales: number } {
+  assertSameSize(a, b)
+  let x = luma(a)
+  let y = luma(b)
+  let w = a.width
+  let h = a.height
+  let scales = MS_SSIM_WEIGHTS.length
+  while (scales > 1 && Math.min(w, h) / 2 ** (scales - 1) < WINDOW) scales--
+  if (Math.min(w, h) < WINDOW) return { value: globalSsim(x, y), scales: 1 }
+  const weights = MS_SSIM_WEIGHTS.slice(0, scales)
+  const total = weights.reduce((s, v) => s + v, 0)
+  let value = 1
+  for (let j = 0; j < scales; j++) {
+    const { l, cs } = ssimTerms(x, y, w, h)
+    const wj = weights[j] / total
+    // Negative contrast-structure (inverted detail) counts as no similarity.
+    value *= Math.max(0, j === scales - 1 ? l * cs : cs) ** wj
+    if (j < scales - 1) {
+      const dx = downsampleLuma(x, w, h, 2)
+      const dy = downsampleLuma(y, w, h, 2)
+      x = dx.y
+      y = dy.y
+      w = dx.w
+      h = dx.h
+    }
+  }
+  return { value, scales }
+}
+
+// ---------------------------------------------------------------------------
+// YCbCr: how JPEG, WebP and AVIF see colour
+// ---------------------------------------------------------------------------
+
+export type Channel = 'rgb' | 'y' | 'cb' | 'cr'
+
+/**
+ * One YCbCr channel as a greyscale image (JFIF full range). Lossy codecs keep
+ * Y (brightness) at full resolution but often store Cb and Cr (colour) at
+ * half resolution, which is called 4:2:0 chroma subsampling.
+ */
+export function channelImage(px: Pixels, channel: Exclude<Channel, 'rgb'>, chromaGain = 1): Pixels {
+  const d = px.data
+  const out = new Uint8ClampedArray(d.length)
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i]
+    const g = d[i + 1]
+    const b = d[i + 2]
+    const v =
+      channel === 'y'
+        ? 0.299 * r + 0.587 * g + 0.114 * b
+        : channel === 'cb'
+          ? 128 - 0.168736 * r - 0.331264 * g + 0.5 * b
+          : 128 + 0.5 * r - 0.418688 * g - 0.081312 * b
+    // Natural images use a narrow range of chroma; a gain spreads it out so it can be seen.
+    out[i] = out[i + 1] = out[i + 2] = channel === 'y' ? v : 128 + (v - 128) * chromaGain
+    out[i + 3] = 255
+  }
+  return { data: out, width: px.width, height: px.height }
 }
 
 // ---------------------------------------------------------------------------

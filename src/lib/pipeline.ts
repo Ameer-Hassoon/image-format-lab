@@ -7,9 +7,11 @@
  *   5. measure: compare reference and decoded output
  */
 import type { Codec } from '../worker/client'
+import type { CodecPool } from '../worker/pool'
 import { FORMATS, RASTER_FORMATS, type FormatId, type SourceFormat } from './formats'
 import { ImageLoadError, decodeWithBrowser, detectFormat, hasExif, rasterizeSvg, svgSize } from './imageio'
 import type { Pixels, Rgb } from './metrics'
+import { searchQuality } from './search'
 import type { AnalysisResult, ConvertSettings, EncodeParams } from './types'
 
 export interface SourceImage {
@@ -79,6 +81,7 @@ export function encodeParams(s: ConvertSettings, format: FormatId = s.format): E
     quality: s.quality,
     lossless: FORMATS[format].supportsLosslessToggle ? s.lossless : format === 'png',
     effort: s.effort,
+    chroma: s.chroma,
     background: hexToRgb(s.background),
     svgColors: s.svgColors,
     svgDetail: s.svgDetail,
@@ -199,28 +202,37 @@ export function svgSkipReason(uniqueColorCount: number, sourceFormat: SourceForm
   return uniqueColorCount > 4096 ? 'tooManyColors' : null
 }
 
+/** Give every worker in the pool its own copy of the reference image. */
+export async function shareReference(pool: CodecPool, ref: Pixels): Promise<void> {
+  await Promise.all(pool.codecs.map((c) => c.api.setReference(ref)))
+}
+
 export async function compareAllFormats(
   ref: Pixels,
   settings: ConvertSettings,
-  codec: Codec,
+  pool: CodecPool,
   includeSvg: boolean,
   onRow: (row: CompareRow) => void,
-): Promise<void> {
-  await codec.api.setReference(ref)
+): Promise<CompareRow[]> {
+  await shareReference(pool, ref)
   const formats: FormatId[] = includeSvg ? [...RASTER_FORMATS, 'svg'] : RASTER_FORMATS
-  for (const format of formats) {
-    // Same quality for all lossy formats, lossless only where it is the only option.
-    const params = { ...encodeParams(settings, format), lossless: format === 'png' }
-    const m = await encodeAndMeasure(ref, params, codec, { visuals: false })
-    onRow({
-      format,
-      bytes: m.bytes,
-      psnr: m.analysis.error.psnr,
-      ssim: m.analysis.ssim,
-      encodeMs: m.timings.encode,
-      blob: m.blob,
-    })
-  }
+  return pool.map(
+    formats,
+    async (format, codec) => {
+      // Same quality for all lossy formats, lossless only where it is the only option.
+      const params = { ...encodeParams(settings, format), lossless: format === 'png' }
+      const m = await encodeAndMeasure(ref, params, codec, { visuals: false })
+      return {
+        format,
+        bytes: m.bytes,
+        psnr: m.analysis.error.psnr,
+        ssim: m.analysis.ssim,
+        encodeMs: m.timings.encode,
+        blob: m.blob,
+      }
+    },
+    onRow,
+  )
 }
 
 export interface CurvePoint {
@@ -240,30 +252,89 @@ export const CURVE_MAX_SIDE = 640
 export async function qualityCurve(
   ref: Pixels,
   settings: ConvertSettings,
-  codec: Codec,
+  pool: CodecPool,
   onPoint: (p: CurvePoint) => void,
 ): Promise<{ width: number; height: number }> {
   const s = Math.min(1, CURVE_MAX_SIDE / Math.max(ref.width, ref.height))
   const w = Math.max(1, Math.round(ref.width * s))
   const h = Math.max(1, Math.round(ref.height * s))
-  const small = await codec.api.prepare(ref, w, h, false)
+  const small = await pool.codecs[0].api.prepare(ref, w, h, false)
+  await shareReference(pool, small)
   const fast = { ...settings, effort: 'fast' as const }
-  const run = async (format: FormatId, quality: number, lossless: boolean) => {
-    const params = { ...encodeParams({ ...fast, quality }, format), lossless }
-    const m = await encodeAndMeasure(small, params, codec, { visuals: false })
-    onPoint({
-      format,
-      quality,
-      bytes: m.bytes,
-      bpp: (m.bytes * 8) / (w * h),
-      ssim: m.analysis.ssim,
-      psnr: m.analysis.error.psnr,
-    })
-  }
-  for (const quality of CURVE_QUALITIES) {
-    for (const format of CURVE_FORMATS) await run(format, quality, false)
-  }
+  const jobs: { format: FormatId; quality: number; lossless: boolean }[] = []
+  for (const quality of CURVE_QUALITIES) for (const format of CURVE_FORMATS) jobs.push({ format, quality, lossless: false })
   // PNG has no quality setting: it appears as a single lossless point.
-  await run('png', 100, true)
+  jobs.push({ format: 'png', quality: 100, lossless: true })
+  await pool.map(
+    jobs,
+    async ({ format, quality, lossless }, codec) => {
+      const params = { ...encodeParams({ ...fast, quality }, format), lossless }
+      const m = await encodeAndMeasure(small, params, codec, { visuals: false })
+      return {
+        format,
+        quality,
+        bytes: m.bytes,
+        bpp: (m.bytes * 8) / (w * h),
+        ssim: m.analysis.ssim,
+        psnr: m.analysis.error.psnr,
+      } satisfies CurvePoint
+    },
+    onPoint,
+  )
   return { width: w, height: h }
+}
+
+// ---------------------------------------------------------------------------
+// Target search: the smallest file that meets a quality or size goal
+// ---------------------------------------------------------------------------
+
+export type SearchTarget = { kind: 'ssim'; value: number } | { kind: 'size'; bytes: number }
+
+export interface SearchStep {
+  quality: number
+  bytes: number
+  ssim: number
+  /** Whether this quality setting meets the target. */
+  ok: boolean
+}
+
+export interface SearchResult {
+  /** The chosen quality setting, or null when no setting meets the target. */
+  quality: number | null
+  steps: SearchStep[]
+}
+
+/**
+ * Binary search over the quality setting (1-100). Higher quality gives a
+ * larger file and higher SSIM, so each test halves the remaining range and
+ * about seven encodes find the answer instead of a hundred.
+ *
+ * - SSIM target: the lowest quality whose SSIM reaches the target.
+ * - Size target: the highest quality whose file fits in the budget.
+ */
+export async function findQuality(
+  ref: Pixels,
+  settings: ConvertSettings,
+  codec: Codec,
+  target: SearchTarget,
+  onStep: (step: SearchStep) => void,
+): Promise<SearchResult> {
+  await codec.api.setReference(ref)
+  const steps: SearchStep[] = []
+  const cache = new Map<number, SearchStep>()
+  const test = async (quality: number) => {
+    const hit = cache.get(quality)
+    if (hit) return hit
+    const params = { ...encodeParams({ ...settings, quality }), lossless: false }
+    const m = await encodeAndMeasure(ref, params, codec, { visuals: false })
+    const ok = target.kind === 'ssim' ? m.analysis.ssim >= target.value : m.bytes <= target.bytes
+    const step = { quality, bytes: m.bytes, ssim: m.analysis.ssim, ok }
+    cache.set(quality, step)
+    steps.push(step)
+    onStep(step)
+    return step
+  }
+
+  const quality = await searchQuality(async (q) => (await test(q)).ok, target.kind === 'ssim' ? 'lowest' : 'highest')
+  return { quality, steps }
 }

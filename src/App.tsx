@@ -104,6 +104,8 @@ export default function App() {
                 converting={lab.converting}
                 conversion={conversion}
                 sourceHasAlpha={sourceHasAlpha}
+                search={lab.search}
+                onSearch={lab.runSearch}
               />
             </div>
 
