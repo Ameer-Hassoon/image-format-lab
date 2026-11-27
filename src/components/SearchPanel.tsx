@@ -29,7 +29,7 @@ export function SearchPanel({
   const target: SearchTarget = kind === 'ssim' ? { kind, value: Number(ssimGoal) } : { kind, bytes: Math.max(1, kb) * 1024 }
 
   return (
-    <details className="group rounded-lg ring-1 ring-line-strong [&[open]]:pb-4" open={search.status !== 'idle' || undefined}>
+    <details className="group rounded-lg ring-1 ring-line-strong [&[open]]:pb-4">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <span>{t.settings.findTitle}</span>
         <svg viewBox="0 0 24 24" className="size-4 text-faint transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>

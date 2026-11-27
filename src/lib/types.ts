@@ -45,6 +45,14 @@ export interface EncodeResult {
   tracedAt?: { width: number; height: number }
 }
 
+/** The cheap subset of the analysis, used when only size and quality matter. */
+export interface ScoreResult {
+  psnr: number
+  mse: number
+  ssim: number
+  ms: number
+}
+
 export interface PixelInfo {
   uniqueColors: number
   hasAlpha: boolean

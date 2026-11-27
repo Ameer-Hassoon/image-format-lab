@@ -28,7 +28,7 @@ import {
   type Pixels,
   type Rgb,
 } from '../lib/metrics'
-import type { AnalysisResult, EncodeParams, EncodeResult, SvgDetail } from '../lib/types'
+import type { AnalysisResult, EncodeParams, EncodeResult, ScoreResult, SvgDetail } from '../lib/types'
 
 const toImageData = (px: Pixels) => new ImageData(new Uint8ClampedArray(px.data), px.width, px.height)
 const fromImageData = (img: ImageData): Pixels => ({ data: img.data, width: img.width, height: img.height })
@@ -179,7 +179,7 @@ async function decode(bytes: ArrayBuffer, format: Exclude<FormatId, 'svg'>): Pro
  */
 function analyze(ref: Pixels, out: Pixels, bg: Rgb, visuals: boolean): AnalysisResult {
   const t0 = performance.now()
-  const a = flatten(ref, bg)
+  const a = flatReference(bg)
   const b = flatten(out, bg)
   const s = ssim(a, b)
   const result: AnalysisResult = {
@@ -215,6 +215,28 @@ function requireReference(): Pixels {
   return reference
 }
 
+/**
+ * The reference composited over the background, cached: the comparison, the
+ * quality curve and the benchmark measure many encodes against the same one.
+ */
+let flatCache: { ref: Pixels; key: string; flat: Pixels } | null = null
+
+function flatReference(bg: Rgb): Pixels {
+  const ref = requireReference()
+  const key = `${bg.r},${bg.g},${bg.b}`
+  if (!flatCache || flatCache.ref !== ref || flatCache.key !== key) flatCache = { ref, key, flat: flatten(ref, bg) }
+  return flatCache.flat
+}
+
+/** PSNR and SSIM only: what the background jobs need, without colour statistics or maps. */
+function score(out: Pixels, bg: Rgb): ScoreResult {
+  const t0 = performance.now()
+  const a = flatReference(bg)
+  const b = flatten(out, bg)
+  const e = errorStats(a, b)
+  return { psnr: e.psnr, mse: e.mse, ssim: ssim(a, b).ssim, ms: performance.now() - t0 }
+}
+
 const api = {
   /** Resize and colour-convert the source, keep it as the reference, return a copy. */
   prepare(src: Pixels, width: number, height: number, toGray: boolean): Pixels {
@@ -231,6 +253,9 @@ const api = {
   },
   analyzeAgainstReference(out: Pixels, bg: Rgb, visuals: boolean) {
     return analyze(requireReference(), out, bg, visuals)
+  },
+  scoreAgainstReference(out: Pixels, bg: Rgb) {
+    return score(out, bg)
   },
   /** Fallback decoder for sources the browser cannot read itself. */
   decodeSource(bytes: ArrayBuffer, format: Exclude<FormatId, 'svg'>) {

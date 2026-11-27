@@ -4,7 +4,7 @@ import { BENCH_FORMATS, BENCH_QUALITIES, type BenchPoint, type BenchRun } from '
 import type { FormatId } from '../lib/formats'
 import { decodeWithBrowser } from '../lib/imageio'
 import type { Pixels } from '../lib/metrics'
-import { encodeAndMeasure, encodeParams } from '../lib/pipeline'
+import { encodeAndScore, encodeParams } from '../lib/pipeline'
 import type { Effort } from '../lib/types'
 import type { Codec } from '../worker/client'
 import type { CodecPool } from '../worker/pool'
@@ -50,16 +50,16 @@ export async function runBenchmark(
         holding.set(codec, image)
       }
       const s = { ...DEFAULT_SETTINGS, format, quality, effort: BENCH_EFFORT, lossless: format === 'png' }
-      const m = await encodeAndMeasure(px, encodeParams(s), codec, { visuals: false })
+      const m = await encodeAndScore(px, encodeParams(s), codec)
       return {
         image,
         format,
         quality,
         bytes: m.bytes,
         bpp: (m.bytes * 8) / (px.width * px.height),
-        ssim: m.analysis.ssim,
-        psnr: m.analysis.error.psnr,
-        encodeMs: m.timings.encode,
+        ssim: m.ssim,
+        psnr: m.psnr,
+        encodeMs: m.encodeMs,
       } satisfies BenchPoint
     },
     (p) => {

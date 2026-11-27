@@ -63,7 +63,7 @@ export async function loadSource(file: File, codec: Codec): Promise<SourceImage>
     height: pixels.height,
     pixels,
     svgText,
-    hasExif: format !== 'svg' && (await hasExif(file)),
+    hasExif: await hasExif(file, format),
     url: URL.createObjectURL(file),
     decodeMs: performance.now() - t0,
   }
@@ -120,13 +120,8 @@ export interface Measured {
   tracedAt?: { width: number; height: number }
 }
 
-/** Encode the worker's reference, decode the result and measure it. */
-export async function encodeAndMeasure(
-  ref: Pixels,
-  params: EncodeParams,
-  codec: Codec,
-  opts: { visuals: boolean },
-): Promise<Measured> {
+/** Encode the worker's reference and decode the result back to pixels. */
+async function encodeAndDecode(ref: Pixels, params: EncodeParams, codec: Codec) {
   const enc = await codec.api.encodeReference(params)
   const blob = new Blob([enc.bytes], { type: FORMATS[params.format].mime })
   let out: Pixels
@@ -140,6 +135,17 @@ export async function encodeAndMeasure(
     out = r.pixels
     decodeMs = r.ms
   }
+  return { enc, blob, out, decodeMs }
+}
+
+/** Encode the worker's reference, decode the result and run the full analysis. */
+export async function encodeAndMeasure(
+  ref: Pixels,
+  params: EncodeParams,
+  codec: Codec,
+  opts: { visuals: boolean },
+): Promise<Measured> {
+  const { enc, blob, out, decodeMs } = await encodeAndDecode(ref, params, codec)
   const analysis = await codec.api.analyzeAgainstReference(out, params.background, opts.visuals)
   return {
     format: params.format,
@@ -153,6 +159,28 @@ export async function encodeAndMeasure(
     timings: { encode: enc.ms, decode: decodeMs, analyze: analysis.ms },
     tracedAt: enc.tracedAt,
   }
+}
+
+export interface Scored {
+  format: FormatId
+  blob: Blob
+  bytes: number
+  width: number
+  height: number
+  psnr: number
+  ssim: number
+  encodeMs: number
+}
+
+/**
+ * Encode, decode and measure only size, PSNR and SSIM. The background jobs
+ * (format comparison, quality curve, search, batch, benchmark) use this; it
+ * skips the colour statistics and maps, which cost far more than SSIM.
+ */
+export async function encodeAndScore(ref: Pixels, params: EncodeParams, codec: Codec): Promise<Scored> {
+  const { enc, blob, out } = await encodeAndDecode(ref, params, codec)
+  const s = await codec.api.scoreAgainstReference(out, params.background)
+  return { format: params.format, blob, bytes: blob.size, width: out.width, height: out.height, psnr: s.psnr, ssim: s.ssim, encodeMs: enc.ms }
 }
 
 export interface Conversion extends Measured {
@@ -221,15 +249,8 @@ export async function compareAllFormats(
     async (format, codec) => {
       // Same quality for all lossy formats, lossless only where it is the only option.
       const params = { ...encodeParams(settings, format), lossless: format === 'png' }
-      const m = await encodeAndMeasure(ref, params, codec, { visuals: false })
-      return {
-        format,
-        bytes: m.bytes,
-        psnr: m.analysis.error.psnr,
-        ssim: m.analysis.ssim,
-        encodeMs: m.timings.encode,
-        blob: m.blob,
-      }
+      const m = await encodeAndScore(ref, params, codec)
+      return { format, bytes: m.bytes, psnr: m.psnr, ssim: m.ssim, encodeMs: m.encodeMs, blob: m.blob }
     },
     onRow,
   )
@@ -269,15 +290,8 @@ export async function qualityCurve(
     jobs,
     async ({ format, quality, lossless }, codec) => {
       const params = { ...encodeParams({ ...fast, quality }, format), lossless }
-      const m = await encodeAndMeasure(small, params, codec, { visuals: false })
-      return {
-        format,
-        quality,
-        bytes: m.bytes,
-        bpp: (m.bytes * 8) / (w * h),
-        ssim: m.analysis.ssim,
-        psnr: m.analysis.error.psnr,
-      } satisfies CurvePoint
+      const m = await encodeAndScore(small, params, codec)
+      return { format, quality, bytes: m.bytes, bpp: (m.bytes * 8) / (w * h), ssim: m.ssim, psnr: m.psnr } satisfies CurvePoint
     },
     onPoint,
   )
@@ -326,9 +340,9 @@ export async function findQuality(
     const hit = cache.get(quality)
     if (hit) return hit
     const params = { ...encodeParams({ ...settings, quality }), lossless: false }
-    const m = await encodeAndMeasure(ref, params, codec, { visuals: false })
-    const ok = target.kind === 'ssim' ? m.analysis.ssim >= target.value : m.bytes <= target.bytes
-    const step = { quality, bytes: m.bytes, ssim: m.analysis.ssim, ok }
+    const m = await encodeAndScore(ref, params, codec)
+    const ok = target.kind === 'ssim' ? m.ssim >= target.value : m.bytes <= target.bytes
+    const step = { quality, bytes: m.bytes, ssim: m.ssim, ok }
     cache.set(quality, step)
     steps.push(step)
     onStep(step)

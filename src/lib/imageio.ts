@@ -2,6 +2,7 @@
  * Main-thread image input/output: reading files, rasterising SVG.
  * SVG needs the DOM's <img> element to render, which workers don't have.
  */
+import { hasExifBlock } from './exif'
 import { guessFormat, sniffFormat, type SourceFormat } from './formats'
 import type { Pixels } from './metrics'
 
@@ -23,17 +24,9 @@ export async function detectFormat(file: File): Promise<SourceFormat | null> {
   return sniffFormat(head) ?? guessFormat(file.name, file.type)
 }
 
-/** Looks for an EXIF block (camera data, GPS, orientation) near the start of the file. */
-export async function hasExif(file: File): Promise<boolean> {
-  const head = new Uint8Array(await file.slice(0, 128 * 1024).arrayBuffer())
-  for (let i = 0; i < head.length - 4; i++) {
-    if (head[i] === 0x45 && head[i + 1] === 0x78 && head[i + 2] === 0x69 && head[i + 3] === 0x66) {
-      // "Exif" (JPEG/AVIF) or "eXIf"-style chunks are close enough for a yes/no flag
-      return true
-    }
-    if (head[i] === 0x65 && head[i + 1] === 0x58 && head[i + 2] === 0x49 && head[i + 3] === 0x66) return true
-  }
-  return false
+/** Whether the file carries EXIF metadata (camera data, GPS, orientation). */
+export async function hasExif(file: File, format: SourceFormat): Promise<boolean> {
+  return hasExifBlock(new Uint8Array(await file.slice(0, 128 * 1024).arrayBuffer()), format)
 }
 
 function checkSize(w: number, h: number) {

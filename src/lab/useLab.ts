@@ -5,6 +5,7 @@ import {
   compareAllFormats,
   convert,
   findQuality,
+  prepareReference,
   loadSource,
   qualityCurve,
   svgSkipReason,
@@ -86,6 +87,8 @@ export function settingsChanged(a: ConvertSettings, b: ConvertSettings): boolean
 export function useLab() {
   const mainCodec = useRef<Codec | null>(null)
   const bgPool = useRef<CodecPool | null>(null)
+  /** True while the background pool is working; an idle pool is reused instead of restarted. */
+  const bgBusy = useRef(false)
   const searchCodec = useRef<Codec | null>(null)
   /** Increments on every new job so late results from cancelled work are dropped. */
   const jobId = useRef(0)
@@ -109,9 +112,17 @@ export function useLab() {
     return mainCodec.current
   }, [])
 
-  const stopBackground = useCallback(() => {
-    bgPool.current?.dispose()
-    bgPool.current = null
+  /**
+   * Stops background work. A busy pool has to be terminated to cancel its
+   * encodes; an idle one is kept so the next run skips starting four workers
+   * and loading the codecs again.
+   */
+  const stopBackground = useCallback((force = false) => {
+    if (bgPool.current && (bgBusy.current || force)) {
+      bgPool.current.dispose()
+      bgPool.current = null
+    }
+    bgBusy.current = false
   }, [])
 
   const stopSearch = useCallback(() => {
@@ -138,8 +149,9 @@ export function useLab() {
   const startBackground = useCallback(
     async (conv: Conversion, src: SourceImage, job: number) => {
       stopBackground()
-      const pool = new CodecPool()
+      const pool = bgPool.current ?? new CodecPool()
       bgPool.current = pool
+      bgBusy.current = true
       const alive = () => jobId.current === job && bgPool.current === pool
       const skip = svgSkipReason(conv.analysis.refInfo.uniqueColors, src.format)
       setCompare({
@@ -177,10 +189,7 @@ export function useLab() {
         setCompare((c) => (c.status === 'running' ? { ...c, status: 'error' } : c))
         setCurve((c) => ({ ...c, status: 'error' }))
       } finally {
-        if (bgPool.current === pool) {
-          pool.dispose()
-          bgPool.current = null
-        }
+        if (bgPool.current === pool) bgBusy.current = false
       }
     },
     [stopBackground],
@@ -290,7 +299,7 @@ export function useLab() {
     jobId.current++
     clearTimeout(autoTimer.current)
     inFlight.current = false
-    stopBackground()
+    stopBackground(true)
     stopSearch()
     setSearch(IDLE_SEARCH)
     resetMain()
@@ -314,7 +323,8 @@ export function useLab() {
    */
   const runSearch = useCallback(
     async (target: SearchTarget) => {
-      if (!conversion || !source) return
+      if (!source) return
+      clearTimeout(autoTimer.current)
       stopSearch()
       const c = spawnCodec()
       searchCodec.current = c
@@ -322,7 +332,10 @@ export function useLab() {
       const base = { ...settings, lossless: false }
       setSearch({ status: 'running', target, steps: [], quality: null })
       try {
-        const r = await findQuality(conversion.ref, base, c, target, (step) => {
+        // Prepare from the current settings: the last conversion may predate a size change.
+        const { ref } = await prepareReference(source, base, c)
+        if (!alive()) return
+        const r = await findQuality(ref, base, c, target, (step) => {
           if (alive()) setSearch((st) => ({ ...st, steps: [...st.steps, step] }))
         })
         if (!alive()) return
@@ -341,7 +354,7 @@ export function useLab() {
         setSearch((st) => ({ ...st, status: 'error' }))
       }
     },
-    [conversion, runConversion, settings, source, stopSearch],
+    [runConversion, settings, source, stopSearch],
   )
 
   return {

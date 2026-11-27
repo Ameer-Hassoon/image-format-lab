@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DEFAULT_SETTINGS } from '../lab/useLab'
 import type { FormatId, SourceFormat } from '../lib/formats'
-import { encodeAndMeasure, encodeParams, loadSource, prepareReference } from '../lib/pipeline'
+import { encodeAndScore, encodeParams, loadSource, prepareReference } from '../lib/pipeline'
 import type { Chroma, ConvertSettings, Effort } from '../lib/types'
 import { CodecPool, PoolDisposedError } from '../worker/pool'
 
@@ -117,7 +117,7 @@ export function useBatch() {
           URL.revokeObjectURL(src.url)
           const s = fileSettings(settings, src.width, src.height)
           const { ref } = await prepareReference(src, s, codec)
-          const m = await encodeAndMeasure(ref, encodeParams(s), codec, { visuals: false })
+          const m = await encodeAndScore(ref, encodeParams(s), codec)
           const result: BatchResult = {
             sourceFormat: src.format,
             sourceBytes: src.bytes,
@@ -127,8 +127,8 @@ export function useBatch() {
             bytes: m.bytes,
             width: m.width,
             height: m.height,
-            psnr: m.analysis.error.psnr,
-            ssim: m.analysis.ssim,
+            psnr: m.psnr,
+            ssim: m.ssim,
             ms: performance.now() - started,
             blob: m.blob,
           }

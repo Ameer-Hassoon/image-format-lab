@@ -463,10 +463,12 @@ export function colorStats(a: Pixels, b: Pixels): ColorStats {
   assertSameSize(a, b)
   const n = a.width * a.height
   const step = Math.max(1, Math.floor(n / 500_000))
-  const values: number[] = []
+  // A typed array sorts numerically and far faster than a plain array with a comparator.
+  const values = new Float64Array(Math.ceil(n / step))
   const da = a.data
   const db = b.data
   let sum = 0
+  let k = 0
   for (let p = 0; p < n; p += step) {
     const i = p * 4
     let de = 0
@@ -475,10 +477,10 @@ export function colorStats(a: Pixels, b: Pixels): ColorStats {
       const [l2, a2, b2] = rgbToLab(db[i], db[i + 1], db[i + 2])
       de = Math.sqrt((l1 - l2) ** 2 + (a1 - a2) ** 2 + (b1 - b2) ** 2)
     }
-    values.push(de)
+    values[k++] = de
     sum += de
   }
-  values.sort((x, y) => x - y)
+  values.sort()
   return {
     meanDeltaE: sum / values.length,
     p95DeltaE: values[Math.min(values.length - 1, Math.floor(values.length * 0.95))],
